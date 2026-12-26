@@ -7,13 +7,13 @@ from pathlib import Path
 
 import pytest
 
-from karamvt.config import AppConfig, is_model_problem, update_saved_config
-from karamvt.core.paths import default_models_dir
+from linguvate.config import AppConfig, is_model_problem, update_saved_config
+from linguvate.core.paths import default_models_dir
 
 
 def test_the_models_folder_defaults_to_the_data_directory(monkeypatch, tmp_path):
     monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path))
-    assert AppConfig().models_folder() == tmp_path / "karamvt" / "models" == default_models_dir()
+    assert AppConfig().models_folder() == tmp_path / "linguvate" / "models" == default_models_dir()
 
 
 def test_a_chosen_models_folder_wins_and_a_blank_one_means_the_default():

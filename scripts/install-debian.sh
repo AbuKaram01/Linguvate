@@ -2,7 +2,7 @@
 # SPDX-FileCopyrightText: 2026 AbuKaram01
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #
-# One-command installer for KaramVT on Debian/Ubuntu-based systems.
+# One-command installer for Linguvate on Debian/Ubuntu-based systems.
 # Run from anywhere:  ./scripts/install-debian.sh
 
 set -euo pipefail
@@ -10,7 +10,7 @@ set -euo pipefail
 PROJECT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$PROJECT_ROOT"
 
-APP_ID="io.github.AbuKaram01.KaramVT"
+APP_ID="io.github.AbuKaram01.Linguvate"
 REQUIRED_PYTHON="3.10"
 
 info() { printf '\033[1;34m==>\033[0m %s\n' "$1"; }
@@ -53,27 +53,27 @@ ok "Python dependencies installed."
 info "Installing the desktop launcher and app icon for your user..."
 mkdir -p ~/.local/share/applications ~/.local/share/icons/hicolor
 # GIO refuses to even register a desktop entry whose Exec command can't be
-# resolved — and "karamvt-gui" only exists inside .venv/bin, not on the
+# resolved — and "linguvate-gui" only exists inside .venv/bin, not on the
 # system PATH, so a plain copy of the template silently fails to appear
 # anywhere (search, app grid, gtk-launch — all of it). The absolute path
 # always resolves regardless of PATH.
-sed "s|^Exec=karamvt-gui|Exec=${PROJECT_ROOT}/.venv/bin/karamvt-gui|" \
+sed "s|^Exec=linguvate-gui|Exec=${PROJECT_ROOT}/.venv/bin/linguvate-gui|" \
     "data/${APP_ID}.desktop" > ~/.local/share/applications/"${APP_ID}.desktop"
 cp -r data/icons/hicolor/* ~/.local/share/icons/hicolor/
 gtk-update-icon-cache ~/.local/share/icons/hicolor 2>/dev/null || true
 ok "Desktop launcher and icon installed."
 
 echo
-ok "KaramVT is installed."
+ok "Linguvate is installed."
 echo
 echo "  Run it with:"
-echo "    ${PROJECT_ROOT}/.venv/bin/karamvt-gui"
+echo "    ${PROJECT_ROOT}/.venv/bin/linguvate-gui"
 echo
 echo "  Or activate the virtual environment first:"
 echo "    source ${PROJECT_ROOT}/.venv/bin/activate"
-echo "    karamvt-gui"
+echo "    linguvate-gui"
 echo
-echo "  It should also now appear in your applications menu as \"KaramVT\"."
+echo "  It should also now appear in your applications menu as \"Linguvate\"."
 echo
 echo "First launch: open Preferences (Ctrl+,) and set your Whisper model"
 echo "directory and your local .gguf LLM file path."

@@ -9,11 +9,11 @@
 
 from gui_support import Gtk, downloader, env, walk
 
-from karamvt.core import tessdata_manager
-from karamvt.core.languages import _ENTRIES, available_language_names, speech_language_names
-from karamvt.gui.language_manager_dialog import LanguageManagerDialog
-from karamvt.gui.language_picker import LanguagePickerButton
-from karamvt.gui.multi_language_picker import MultiLanguagePickerButton
+from linguvate.core import tessdata_manager
+from linguvate.core.languages import _ENTRIES, available_language_names, speech_language_names
+from linguvate.gui.language_manager_dialog import LanguageManagerDialog
+from linguvate.gui.language_picker import LanguagePickerButton
+from linguvate.gui.multi_language_picker import MultiLanguagePickerButton
 
 OFFERED = available_language_names()
 SPEECH = speech_language_names()

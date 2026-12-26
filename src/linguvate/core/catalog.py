@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 AbuKaram01
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
-"""The models KaramVT can download, and where each one comes from.
+"""The models Linguvate can download, and where each one comes from.
 
 The list is fixed in code on purpose: the application only ever fetches these files,
 from these repositories, so nothing a user types can point a download somewhere else.

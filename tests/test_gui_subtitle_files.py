@@ -13,8 +13,8 @@ import sys
 import pytest
 from gui_support import Gio, GLib, Gtk, downloader, env, pump, ready_models, walk
 
-from karamvt.gui.tabs import video_tab
-from karamvt.gui.tabs.video_tab import file_filters
+from linguvate.gui.tabs import video_tab
+from linguvate.gui.tabs.video_tab import file_filters
 
 HINT = "A video, a subtitle file (.srt / .vtt) or a folder with several of them. You can also drop one here."
 SWITCHED = "Subtitle files are translated, not transcribed: switched to Translate. Choose the target language(s)."

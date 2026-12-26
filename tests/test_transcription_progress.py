@@ -8,11 +8,11 @@ from types import SimpleNamespace
 
 import pytest
 
-from karamvt.core.cancel import CancelToken, OperationCancelled
-from karamvt.core.languages import LANGUAGES
-from karamvt.core.live_progress import LIVE_LINE_PREFIX, format_time, time_bar_line
-from karamvt.core.models import Caption
-from karamvt.core.transcription import TranscriptionEngine
+from linguvate.core.cancel import CancelToken, OperationCancelled
+from linguvate.core.languages import LANGUAGES
+from linguvate.core.live_progress import LIVE_LINE_PREFIX, format_time, time_bar_line
+from linguvate.core.models import Caption
+from linguvate.core.transcription import TranscriptionEngine
 
 ENGLISH = LANGUAGES["en"]
 

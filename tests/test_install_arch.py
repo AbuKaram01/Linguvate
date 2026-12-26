@@ -17,7 +17,7 @@ class Checkout:
     """A throwaway project folder holding a copy of install-arch.sh and the data files it installs."""
 
     def __init__(self, tmp_path):
-        self.root = tmp_path / "KaramVT"
+        self.root = tmp_path / "Linguvate"
         (self.root / "scripts").mkdir(parents=True)
         shutil.copy(ROOT / "scripts" / "install-arch.sh", self.root / "scripts")
         shutil.copytree(ROOT / "data", self.root / "data")
@@ -74,7 +74,7 @@ def test_the_cpu_installer_installs_the_system_packages_without_cuda_and_the_app
     assert not re.search(r"\bcuda\b", pacman)
     assert calls[-1] == "CMAKE_ARGS=[] pip install -e . -q"
     assert not any("force-reinstall" in call for call in calls)
-    assert (checkout.root / ".venv" / "karamvt-variant").read_text().strip() == "cpu"
+    assert (checkout.root / ".venv" / "linguvate-variant").read_text().strip() == "cpu"
 
 
 @needs_bash
@@ -86,7 +86,7 @@ def test_the_cuda_installer_adds_the_cuda_package_and_builds_llama_cpp_with_cuda
 
     assert re.search(r"\bcuda\b", next(call for call in calls if call.startswith("pacman")))
     assert calls[-1] == "CMAKE_ARGS=[-DGGML_CUDA=on] pip install -e . -q"
-    assert (checkout.root / ".venv" / "karamvt-variant").read_text().strip() == "cuda"
+    assert (checkout.root / ".venv" / "linguvate-variant").read_text().strip() == "cuda"
 
 
 @needs_bash
@@ -109,7 +109,7 @@ def test_switching_an_existing_environment_to_cuda_rebuilds_llama_cpp_once(tmp_p
     checkout.log.write_text("")
     _result, calls = checkout.run()  # ...and back to the CPU build.
     assert "CMAKE_ARGS=[] pip install --force-reinstall --no-cache-dir --no-deps -q llama-cpp-python" in calls
-    assert (checkout.root / ".venv" / "karamvt-variant").read_text().strip() == "cpu"
+    assert (checkout.root / ".venv" / "linguvate-variant").read_text().strip() == "cpu"
 
 
 @needs_bash
@@ -118,7 +118,7 @@ def test_the_installer_registers_the_launcher_with_an_absolute_path(tmp_path):
     checkout = Checkout(tmp_path)
     checkout.run()
     entry = (checkout.home / ".local" / "share" / "applications" / f"{APP_ID}.desktop").read_text()
-    assert f"Exec={checkout.root}/.venv/bin/karamvt-gui" in entry
+    assert f"Exec={checkout.root}/.venv/bin/linguvate-gui" in entry
     assert (checkout.home / ".local" / "share" / "icons" / "hicolor" / "scalable" / "apps" / f"{APP_ID}.svg").is_file()
 
 

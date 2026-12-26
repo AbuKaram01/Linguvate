@@ -20,9 +20,9 @@ from gui_support import (
     toast_text,
 )
 
-from karamvt.core.cancel import OperationCancelled
-from karamvt.core.history import DEFAULT_LIMIT
-from karamvt.gui.history_dialog import PAGE_SIZE, HistoryDialog
+from linguvate.core.cancel import OperationCancelled
+from linguvate.core.history import DEFAULT_LIMIT
+from linguvate.gui.history_dialog import PAGE_SIZE, HistoryDialog
 
 LONG_AGO = 1_700_000_000.0
 
@@ -736,7 +736,7 @@ def test_clearing_from_preferences_asks_first_and_then_deletes_everything(env):
 
 def test_preferences_opened_without_a_history_has_the_settings_but_no_saved_row(env):
     app, window = env
-    from karamvt.gui.preferences import PreferencesWindow
+    from linguvate.gui.preferences import PreferencesWindow
 
     prefs = PreferencesWindow(transient_for=window)
     assert prefs._history_row.get_active() and not hasattr(prefs, "_saved_row")

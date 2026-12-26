@@ -34,7 +34,7 @@ echo "$CMAKE_BUILD_PARALLEL_LEVEL" >> "{log}.parallel"
 case "$*" in
     *"/src")
         if [ -n "$FAKE_PIP_LEAVES_BUILD" ]; then
-            mkdir -p "$KARAMVT_APP_DIR/src/build/lib" "$KARAMVT_APP_DIR/src/src/karamvt.egg-info"
+            mkdir -p "$LINGUVATE_APP_DIR/src/build/lib" "$LINGUVATE_APP_DIR/src/src/linguvate.egg-info"
         fi
         [ -z "$FAKE_PIP_FAILS" ] || exit 1
         # Everything at once fails, installing the program alone (--no-deps) does not.
@@ -57,7 +57,7 @@ esac
 
 
 def run_setup_process(tmp_path, *arguments, variant=None, version="3.13", extra_env=None, check=True):
-    """Run karamvt-setup-venv against the stand-in python; return the finished process, the log and the folder."""
+    """Run linguvate-setup-venv against the stand-in python; return the finished process, the log and the folder."""
     log = tmp_path / "calls.log"
     log.write_text("")  # Only this run's calls.
     bin_dir = fake_python(tmp_path, log, version)
@@ -65,17 +65,17 @@ def run_setup_process(tmp_path, *arguments, variant=None, version="3.13", extra_
     app_dir.mkdir(exist_ok=True)
     if variant:
         (app_dir / "variant").write_text(variant + "\n")
-    env = {**os.environ, "KARAMVT_APP_DIR": str(app_dir), "KARAMVT_PYTHON": str(bin_dir / "python3")}
+    env = {**os.environ, "LINGUVATE_APP_DIR": str(app_dir), "LINGUVATE_PYTHON": str(bin_dir / "python3")}
     env.pop("CMAKE_ARGS", None)
     env.pop("CMAKE_BUILD_PARALLEL_LEVEL", None)
     env.update(extra_env or {})
-    done = subprocess.run(["sh", str(PACKAGING / "karamvt-setup-venv"), *arguments], check=check, env=env,
+    done = subprocess.run(["sh", str(PACKAGING / "linguvate-setup-venv"), *arguments], check=check, env=env,
                           capture_output=True, text=True)
     return done, log, app_dir
 
 
 def run_setup(tmp_path, *arguments, variant=None, version="3.13"):
-    """Run karamvt-setup-venv against the stand-in python; return the calls it made and the application folder."""
+    """Run linguvate-setup-venv against the stand-in python; return the calls it made and the application folder."""
     _done, log, app_dir = run_setup_process(tmp_path, *arguments, variant=variant, version=version)
     return log.read_text(encoding="utf-8").splitlines(), app_dir
 
@@ -183,7 +183,7 @@ def test_a_library_that_cannot_be_installed_is_named_and_the_others_are_kept(tmp
     )
     calls = log.read_text(encoding="utf-8")
     assert done.returncode != 0 and "is ready" not in done.stdout
-    assert "KaramVT: could not set up faster-whisper>=1.1.0,<2.0.0" in done.stderr
+    assert "Linguvate: could not set up faster-whisper>=1.1.0,<2.0.0" in done.stderr
     assert "could not set up av" not in done.stderr and "could not set up llama" not in done.stderr
     assert "llama-cpp-python" in calls and "PyGObject" in calls         # the ones after it were still installed
 

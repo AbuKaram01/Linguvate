@@ -9,7 +9,7 @@
     Runs the built installer silently, the way a user's click would.
 .DESCRIPTION
     Gives up after a while instead of hanging, and shows what the install script printed (the installer has it
-    written to %LOCALAPPDATA%\karamvt\install.log) whether the run worked or not.
+    written to %LOCALAPPDATA%\linguvate\install.log) whether the run worked or not.
 .PARAMETER Label
     Which run this is ("first", "upgrade"); it names the Inno Setup log and is printed with the results.
 .PARAMETER TimeoutMinutes
@@ -27,8 +27,8 @@ $ErrorActionPreference = 'Stop'
 
 $setup = Get-ChildItem (Join-Path $PSScriptRoot '..\dist\*.exe') | Select-Object -First 1
 if (-not $setup) { throw 'No installer was built (packaging\dist\*.exe).' }
-$innoLog = Join-Path ([IO.Path]::GetTempPath()) "karamvt-setup-$Label.log"
-$scriptLog = Join-Path $env:LOCALAPPDATA 'karamvt\install.log'
+$innoLog = Join-Path ([IO.Path]::GetTempPath()) "linguvate-setup-$Label.log"
+$scriptLog = Join-Path $env:LOCALAPPDATA 'linguvate\install.log'
 
 Write-Host "Running $($setup.Name) ($Label run)..."
 try {

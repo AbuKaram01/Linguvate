@@ -162,7 +162,7 @@ class DownloadManager:
         self.current, self.progress = option, None
         self._cancelled.clear()
         self._thread = threading.Thread(
-            target=self._run, args=(option, models_dir), name="karamvt-download", daemon=True,
+            target=self._run, args=(option, models_dir), name="linguvate-download", daemon=True,
         )
         # STARTED is emitted before the thread starts, so that no later event can overtake it.
         self._emit(DownloadEvent(DownloadEventKind.STARTED, option))

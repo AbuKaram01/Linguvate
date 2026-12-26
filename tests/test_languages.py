@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 AbuKaram01
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
-"""The languages KaramVT offers: only the big ones that the speech and translation models handle very well."""
+"""The languages Linguvate offers: only the big ones that the speech and translation models handle very well."""
 
 import sys
 import types
@@ -10,7 +10,7 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from karamvt.core.languages import (
+from linguvate.core.languages import (
     _DETECTED_ONLY,
     _ENTRIES,
     LANGUAGES,
@@ -152,15 +152,15 @@ def test_the_name_only_table_never_overlaps_the_offered_languages():
 def detect_with_engine(monkeypatch, code):
     """What the transcription engine says while auto-detecting a video whose language Whisper hears as ``code``."""
     monkeypatch.setitem(sys.modules, "faster_whisper", MagicMock())  # Nothing here loads a real model.
-    monkeypatch.delitem(sys.modules, "karamvt.core.transcription", raising=False)
-    from karamvt.core.transcription import TranscriptionEngine
+    monkeypatch.delitem(sys.modules, "linguvate.core.transcription", raising=False)
+    from linguvate.core.transcription import TranscriptionEngine
 
     model = SimpleNamespace(
         transcribe=lambda *args, **kwargs: (None, SimpleNamespace(language=code, language_probability=0.97))
     )
     messages = []
     detected = TranscriptionEngine("unused", model=model, on_progress=messages.append).detect_language("audio.wav")
-    monkeypatch.delitem(sys.modules, "karamvt.core.transcription", raising=False)  # Do not leak the stand-in.
+    monkeypatch.delitem(sys.modules, "linguvate.core.transcription", raising=False)  # Do not leak the stand-in.
     return detected, messages
 
 

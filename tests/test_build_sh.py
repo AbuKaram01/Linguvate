@@ -14,14 +14,14 @@ import subprocess
 
 import pytest
 
-from karamvt import __version__
+from linguvate import __version__
 from packaging_support import ROOT, needs_bash
 
 needs_dpkg = pytest.mark.skipif(shutil.which("dpkg-deb") is None, reason="dpkg-deb is not available")
 needs_rpm = pytest.mark.skipif(
     shutil.which("rpmbuild") is None or shutil.which("rpm") is None, reason="rpmbuild and rpm are not available",
 )
-VARIANTS = [("karamvt", "cpu", "karamvt-cuda"), ("karamvt-cuda", "cuda", "karamvt")]
+VARIANTS = [("linguvate", "cpu", "linguvate-cuda"), ("linguvate-cuda", "cuda", "linguvate")]
 
 
 @pytest.fixture(scope="module")
@@ -63,28 +63,28 @@ def test_the_deb_of_each_variant_is_an_amd64_package_that_conflicts_with_the_oth
 def test_the_deb_carries_the_app_the_launcher_the_setup_script_and_the_variant(dist, name, variant, other, tmp_path):
     subprocess.run(["dpkg-deb", "--raw-extract", str(dist / f"{name}_{__version__}_amd64.deb"), str(tmp_path)],
                    check=True)
-    assert (tmp_path / "opt/karamvt/variant").read_text() == variant + "\n"
-    assert (tmp_path / "opt/karamvt/src/pyproject.toml").is_file()
-    assert (tmp_path / "opt/karamvt/src/src/karamvt/gui/application.py").is_file()
+    assert (tmp_path / "opt/linguvate/variant").read_text() == variant + "\n"
+    assert (tmp_path / "opt/linguvate/src/pyproject.toml").is_file()
+    assert (tmp_path / "opt/linguvate/src/src/linguvate/gui/application.py").is_file()
     assert not list(tmp_path.rglob("__pycache__"))
-    assert (tmp_path / "usr/bin/karamvt-gui").stat().st_mode & 0o111
-    assert (tmp_path / "usr/lib/karamvt/setup-venv").stat().st_mode & 0o111
-    entry = (tmp_path / "usr/share/applications/io.github.AbuKaram01.KaramVT.desktop").read_text()
-    assert "Exec=karamvt-gui\n" in entry
+    assert (tmp_path / "usr/bin/linguvate-gui").stat().st_mode & 0o111
+    assert (tmp_path / "usr/lib/linguvate/setup-venv").stat().st_mode & 0o111
+    entry = (tmp_path / "usr/share/applications/io.github.AbuKaram01.Linguvate.desktop").read_text()
+    assert "Exec=linguvate-gui\n" in entry
 
 
 @needs_bash
 @needs_dpkg
 def test_the_deb_sets_up_its_environment_without_ever_failing_the_install(dist, tmp_path):
-    subprocess.run(["dpkg-deb", "--raw-extract", str(dist / f"karamvt_{__version__}_amd64.deb"), str(tmp_path)],
+    subprocess.run(["dpkg-deb", "--raw-extract", str(dist / f"linguvate_{__version__}_amd64.deb"), str(tmp_path)],
                    check=True)
     postinst = (tmp_path / "DEBIAN/postinst").read_text()
-    assert postinst.startswith("#!/bin/sh\nset -e\n") and "if ! /usr/lib/karamvt/setup-venv; then" in postinst
+    assert postinst.startswith("#!/bin/sh\nset -e\n") and "if ! /usr/lib/linguvate/setup-venv; then" in postinst
     assert "pip install" not in postinst                       # one script does that, for all three formats
     assert postinst.rstrip().endswith("exit 0")
     subprocess.run(["sh", "-n", str(tmp_path / "DEBIAN/postinst")], check=True)
     postrm = (tmp_path / "DEBIAN/postrm").read_text()
-    assert "rm -rf /opt/karamvt\n" in postrm  # The environment was made at install time, so dpkg never tracked it.
+    assert "rm -rf /opt/linguvate\n" in postrm  # The environment was made at install time, so dpkg never tracked it.
     subprocess.run(["sh", "-n", str(tmp_path / "DEBIAN/postrm")], check=True)
 
 
@@ -102,7 +102,7 @@ def test_the_rpm_of_each_variant_is_an_x86_64_package_that_conflicts_with_the_ot
     assert query("--queryformat", "%{NAME} %{ARCH}") == f"{name} x86_64"
     assert other in query("--conflicts")
     files = query("-l")
-    for path in ("/usr/lib/karamvt/setup-venv", "/opt/karamvt/variant", "/usr/bin/karamvt-gui"):
+    for path in ("/usr/lib/linguvate/setup-venv", "/opt/linguvate/variant", "/usr/bin/linguvate-gui"):
         assert path in files, path
     requires = query("--requires")
     # GTK cannot be imported without the typelib of cairo, which is in gobject-introspection: Fedora 44 does not install
@@ -110,5 +110,5 @@ def test_the_rpm_of_each_variant_is_an_x86_64_package_that_conflicts_with_the_ot
     for needed in ("python3-gobject", "gobject-introspection", "gtk4", "libadwaita"):
         assert needed in requires, needed
     scripts = query("--scripts")
-    assert "if ! /usr/lib/karamvt/setup-venv; then" in scripts and "pip install" not in scripts
-    assert "rm -rf /opt/karamvt\n" in scripts
+    assert "if ! /usr/lib/linguvate/setup-venv; then" in scripts and "pip install" not in scripts
+    assert "rm -rf /opt/linguvate\n" in scripts

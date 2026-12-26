@@ -15,8 +15,8 @@ from gui_support import (
     AppConfig, Gio, Gtk, downloader, env, fake_translation, open_preferences, pump, ready_models, run_text_job, walk,
 )
 
-from karamvt import winsupport
-from karamvt.gui.formatting import short_error, video_done_notice
+from linguvate import winsupport
+from linguvate.gui.formatting import short_error, video_done_notice
 
 
 # --- The wording ---
@@ -76,7 +76,7 @@ def fake_pipeline(monkeypatch, error=None):
             if error is not None:
                 raise error
 
-    monkeypatch.setattr("karamvt.gui.tabs.video_tab.BatchPipeline", FakePipeline)
+    monkeypatch.setattr("linguvate.gui.tabs.video_tab.BatchPipeline", FakePipeline)
 
 
 def run_video_job(tab):

@@ -104,7 +104,7 @@ class _PackageManager(NamedTuple):
     # Installs the osd data. It is named differently from the language packs on some distributions (Fedora's is
     # "tesseract-osd", not "tesseract-langpack-osd"), so it cannot reuse `language`.
     osd: str
-    # Installs a working OCR in one go: the program, English and the osd data. These are the packages that KaramVT's
+    # Installs a working OCR in one go: the program, English and the osd data. These are the packages that Linguvate's
     # own .deb, .rpm and Arch packages depend on (Arch ships even English separately).
     engine_setup: str
 
@@ -224,12 +224,12 @@ def _windows_tesseract_candidates() -> list[str]:
 
 
 def _bundled_tesseract_candidates() -> list[str]:
-    r"""Return the copies of tesseract.exe that belong to KaramVT.
+    r"""Return the copies of tesseract.exe that belong to Linguvate.
 
     These are the one that the Windows installer puts beside the program and the one that the install script unpacks
     into the data folder.
 
-    The script always unpacks into ``%LOCALAPPDATA%\karamvt``, while the data folder follows ``XDG_DATA_HOME`` when it
+    The script always unpacks into ``%LOCALAPPDATA%\linguvate``, while the data folder follows ``XDG_DATA_HOME`` when it
     is set (a portable setup). On Windows the script's folder is therefore the last candidate.
     """
     program_folder = Path(__file__).resolve().parents[3]
@@ -270,7 +270,7 @@ def _windows_program_search(name: str) -> Optional[str]:
 def find_tesseract() -> Optional[str]:
     """Return the path of the tesseract program, or None if it cannot be found.
 
-    On Windows the search order is: KaramVT's own copy (a known version, whatever else is on the machine), PATH, the
+    On Windows the search order is: Linguvate's own copy (a known version, whatever else is on the machine), PATH, the
     folders the Tesseract installers use, and finally wherever Windows itself would find a program called
     ``tesseract``, so that this finds it whenever running OCR would. Elsewhere it is whatever is on PATH.
     """

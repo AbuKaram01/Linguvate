@@ -7,8 +7,8 @@ import types
 
 import pytest
 
-from karamvt.core import ocr, ocr_options
-from karamvt.core.ocr import (
+from linguvate.core import ocr, ocr_options
+from linguvate.core.ocr import (
     DEFAULT_OEM,
     DEFAULT_PSM,
     OEM_OPTIONS,

@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Maintainer: AbuKaram01 <AbuKaram01@users.noreply.github.com>
 #
-# Two packages from one source: karamvt (CPU) and karamvt-cuda (CUDA-accelerated translation).
+# Two packages from one source: linguvate (CPU) and linguvate-cuda (CUDA-accelerated translation).
 #
 # Local builds: packaging/build-arch.sh makes the source tarball from your checkout (laid out
 # like GitHub's release archive) and runs makepkg here. For the AUR, tag a release on GitHub,
@@ -10,25 +10,25 @@
 #     makepkg --printsrcinfo > .SRCINFO
 #
 # Like the .deb/.rpm, no Python dependencies are bundled: on install, a private venv is
-# created in /opt/karamvt/venv and the app is pip-installed there. That needs internet access
+# created in /opt/linguvate/venv and the app is pip-installed there. That needs internet access
 # and a C++ toolchain (llama-cpp-python is compiled from source). It is redone automatically
-# when Arch upgrades Python to a new minor version (see karamvt.hook), since a venv can't
+# when Arch upgrades Python to a new minor version (see linguvate.hook), since a venv can't
 # survive that.
 #
-# Keep pkgver in sync with __version__ in src/karamvt/__init__.py (build-arch.sh checks).
+# Keep pkgver in sync with __version__ in src/linguvate/__init__.py (build-arch.sh checks).
 
-pkgbase=karamvt
-pkgname=('karamvt' 'karamvt-cuda')
+pkgbase=linguvate
+pkgname=('linguvate' 'linguvate-cuda')
 pkgver=0.1.0
 pkgrel=1
-pkgdesc='Karam Video Translator - offline video, text & OCR translator'
+pkgdesc='Linguvate - offline video, text & OCR translator'
 arch=('x86_64')
-url='https://github.com/AbuKaram01/KaramVT'
+url='https://github.com/AbuKaram01/Linguvate'
 license=('AGPL-3.0-or-later')
 options=('!strip' '!debug')
 makedepends=('python')
 # GitHub names the folder inside a release archive after the repository, not the package.
-_srcdir="KaramVT-$pkgver"
+_srcdir="Linguvate-$pkgver"
 source=("$pkgbase-$pkgver.tar.gz::$url/archive/v$pkgver.tar.gz")
 sha256sums=('SKIP')
 
@@ -61,31 +61,31 @@ check() {
     python -m compileall -q src
 }
 
-# Everything both packages share. $1 = variant (cpu|cuda), recorded in /opt/karamvt/variant
+# Everything both packages share. $1 = variant (cpu|cuda), recorded in /opt/linguvate/variant
 # so the shared setup script knows whether to build llama-cpp-python with CUDA.
 _package_files() {
-    local root="$srcdir/$_srcdir" app_id=io.github.AbuKaram01.KaramVT
+    local root="$srcdir/$_srcdir" app_id=io.github.AbuKaram01.Linguvate
 
     # pip builds from this folder, so everything pyproject.toml refers to must be here.
-    install -d "$pkgdir/opt/karamvt/src"
-    cp -r "$root/src" "$root/pyproject.toml" "$root/LICENSE" "$pkgdir/opt/karamvt/src/"
-    find "$pkgdir/opt/karamvt/src" -name '__pycache__' -type d -prune -exec rm -rf {} +
-    printf '%s\n' "$1" > "$pkgdir/opt/karamvt/variant"
+    install -d "$pkgdir/opt/linguvate/src"
+    cp -r "$root/src" "$root/pyproject.toml" "$root/LICENSE" "$pkgdir/opt/linguvate/src/"
+    find "$pkgdir/opt/linguvate/src" -name '__pycache__' -type d -prune -exec rm -rf {} +
+    printf '%s\n' "$1" > "$pkgdir/opt/linguvate/variant"
 
     install -d "$pkgdir/usr/bin"
-    cat > "$pkgdir/usr/bin/karamvt-gui" << 'LAUNCHER'
+    cat > "$pkgdir/usr/bin/linguvate-gui" << 'LAUNCHER'
 #!/bin/sh
 # A package always installs to the same place, so this path is always right.
-exec /opt/karamvt/venv/bin/python3 -m karamvt.gui "$@"
+exec /opt/linguvate/venv/bin/python3 -m linguvate.gui "$@"
 LAUNCHER
-    chmod 755 "$pkgdir/usr/bin/karamvt-gui"
+    chmod 755 "$pkgdir/usr/bin/linguvate-gui"
 
     install -Dm644 "$root/data/$app_id.desktop" "$pkgdir/usr/share/applications/$app_id.desktop"
     install -d "$pkgdir/usr/share/icons"
     cp -r "$root/data/icons/hicolor" "$pkgdir/usr/share/icons/"
 
-    install -Dm755 "$root/packaging/karamvt-setup-venv" "$pkgdir/usr/lib/karamvt/setup-venv"
-    install -Dm644 "$root/packaging/arch/karamvt.hook" "$pkgdir/usr/share/libalpm/hooks/karamvt-python.hook"
+    install -Dm755 "$root/packaging/linguvate-setup-venv" "$pkgdir/usr/lib/linguvate/setup-venv"
+    install -Dm644 "$root/packaging/arch/linguvate.hook" "$pkgdir/usr/share/libalpm/hooks/linguvate-python.hook"
     install -Dm644 "$root/LICENSE" "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
 
     # whatever umask the archive was unpacked under: dirs 755, files 644 (scripts above are 755)
@@ -93,20 +93,20 @@ LAUNCHER
     find "$pkgdir/opt" "$pkgdir/usr/share/icons" -type f -exec chmod 644 {} +
 }
 
-package_karamvt() {
+package_linguvate() {
     depends=("${_depends[@]}")
     optdepends=("${_optdepends[@]}")
-    conflicts=('karamvt-cuda')
-    install=karamvt.install
+    conflicts=('linguvate-cuda')
+    install=linguvate.install
     _package_files cpu
 }
 
-package_karamvt-cuda() {
+package_linguvate-cuda() {
     pkgdesc="$pkgdesc (CUDA-accelerated translation)"
     depends=("${_depends[@]}" 'cuda')
     optdepends=("${_optdepends[@]}")
-    provides=("karamvt=$pkgver")
-    conflicts=('karamvt')
-    install=karamvt.install
+    provides=("linguvate=$pkgver")
+    conflicts=('linguvate')
+    install=linguvate.install
     _package_files cuda
 }

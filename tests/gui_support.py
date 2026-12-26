@@ -43,17 +43,17 @@ for _name in ("faster_whisper", "faster_whisper.audio", "llama_cpp", "langdetect
     except ImportError:
         sys.modules[_name] = MagicMock()
 
-from karamvt.core.ocr import EngineStatus  # noqa: E402
-from karamvt.config import AppConfig  # noqa: E402
-from karamvt.core.catalog import LLMS, WHISPERS, option_by_key  # noqa: E402
-from karamvt.core.downloads import DownloadCancelled, DownloadProgress, NotEnoughSpaceError  # noqa: E402
-from karamvt.gui.application import KaramVTApplication  # noqa: E402
-from karamvt.gui.dispatch import run_on_main_thread  # noqa: E402
-from karamvt.gui.formatting import size_label  # noqa: E402
-from karamvt.gui.model_downloads import RowState  # noqa: E402
-from karamvt.gui.preferences import PreferencesWindow  # noqa: E402
-from karamvt.gui.window import MainWindow  # noqa: E402
-from karamvt.services import DownloadManager, use_model  # noqa: E402
+from linguvate.core.ocr import EngineStatus  # noqa: E402
+from linguvate.config import AppConfig  # noqa: E402
+from linguvate.core.catalog import LLMS, WHISPERS, option_by_key  # noqa: E402
+from linguvate.core.downloads import DownloadCancelled, DownloadProgress, NotEnoughSpaceError  # noqa: E402
+from linguvate.gui.application import LinguvateApplication  # noqa: E402
+from linguvate.gui.dispatch import run_on_main_thread  # noqa: E402
+from linguvate.gui.formatting import size_label  # noqa: E402
+from linguvate.gui.model_downloads import RowState  # noqa: E402
+from linguvate.gui.preferences import PreferencesWindow  # noqa: E402
+from linguvate.gui.window import MainWindow  # noqa: E402
+from linguvate.services import DownloadManager, use_model  # noqa: E402
 
 
 def pump(seconds: float = 0.3, until=None) -> bool:
@@ -110,9 +110,11 @@ def env(tmp_path, monkeypatch, config_file, downloader):
     """
     monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path / "data"))
     # The result must not depend on whether Tesseract is installed on the machine running the tests.
-    monkeypatch.setattr("karamvt.gui.ocr_engine_row.check_engine", lambda: EngineStatus("/usr/bin/tesseract", "5.3.4"))
-    monkeypatch.setattr("karamvt.gui.ocr_engine_row.engine_install_command", lambda: "sudo apt install tesseract-ocr")
-    app = KaramVTApplication()
+    monkeypatch.setattr(
+        "linguvate.gui.ocr_engine_row.check_engine", lambda: EngineStatus("/usr/bin/tesseract", "5.3.4"),
+    )
+    monkeypatch.setattr("linguvate.gui.ocr_engine_row.engine_install_command", lambda: "sudo apt install tesseract-ocr")
+    app = LinguvateApplication()
     app.set_flags(Gio.ApplicationFlags.NON_UNIQUE)
     assert app.register(None)
     app.downloads = DownloadManager(
@@ -197,9 +199,9 @@ def fake_translation(monkeypatch, error=None, result="Hola"):
                 raise error
             return result
 
-    monkeypatch.setattr("karamvt.gui.tabs.text_tab.load_llm", lambda *_a, **_k: object())
-    monkeypatch.setattr("karamvt.gui.tabs.text_tab.TextTranslationEngine", FakeEngine)
-    monkeypatch.setattr("karamvt.gui.tabs.text_tab.resolve_llm_gpu_layers", lambda _device: 0)
+    monkeypatch.setattr("linguvate.gui.tabs.text_tab.load_llm", lambda *_a, **_k: object())
+    monkeypatch.setattr("linguvate.gui.tabs.text_tab.TextTranslationEngine", FakeEngine)
+    monkeypatch.setattr("linguvate.gui.tabs.text_tab.resolve_llm_gpu_layers", lambda _device: 0)
 
 
 def run_text_job(tab, text="Hello"):

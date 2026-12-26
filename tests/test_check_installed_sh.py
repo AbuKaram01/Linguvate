@@ -39,12 +39,13 @@ def test_the_script_refuses_to_run_without_a_package_instead_of_touching_the_mac
 def test_every_file_the_script_expects_is_one_the_packages_install():
     script = SCRIPT.read_text(encoding="utf-8")
     build = BUILD.read_text(encoding="utf-8")
-    assert (ROOT / "pyproject.toml").is_file() and "/opt/karamvt/src/pyproject.toml" in script
-    assert (ROOT / "src/karamvt/gui/window.py").is_file() and "/opt/karamvt/src/src/karamvt/gui/window.py" in script
-    for path in ("/usr/bin/karamvt-gui", "/usr/lib/karamvt/setup-venv"):
+    assert (ROOT / "pyproject.toml").is_file() and "/opt/linguvate/src/pyproject.toml" in script
+    assert (ROOT / "src/linguvate/gui/window.py").is_file()
+    assert "/opt/linguvate/src/src/linguvate/gui/window.py" in script
+    for path in ("/usr/bin/linguvate-gui", "/usr/lib/linguvate/setup-venv"):
         assert path in script
         assert f'"$payload{path}"' in build, path                                     # put there by build.sh
-    assert "/opt/karamvt/venv/bin/python3" in script
+    assert "/opt/linguvate/venv/bin/python3" in script
 
 
 def test_the_script_imports_every_library_that_the_program_depends_on():
@@ -58,7 +59,7 @@ def test_the_script_imports_every_library_that_the_program_depends_on():
             continue                                                                   # checked as "gi" (system)
         module = IMPORT_NAMES.get(name.lower(), name.replace("-", "_"))
         assert module in script, f"{name} is a dependency but {module} is not imported by check-installed.sh"
-    assert "import gi" in script and "karamvt.gui.application" in script
+    assert "import gi" in script and "linguvate.gui.application" in script
 
 
 def test_the_workflow_runs_the_script_on_a_deb_and_on_an_rpm_distribution():
@@ -72,4 +73,4 @@ def test_the_workflow_runs_the_script_on_a_deb_and_on_an_rpm_distribution():
     # Only the newest Fedora may go without the speech libraries: the program starts without them, but the other
     # distributions have to be able to install them.
     assert re.findall(r"name: (\S+),.*allow_no_speech: 1", text) == ["fedora-latest"]
-    assert "KARAMVT_CHECK_ALLOW_NO_SPEECH=${{ matrix.allow_no_speech }}" in text
+    assert "LINGUVATE_CHECK_ALLOW_NO_SPEECH=${{ matrix.allow_no_speech }}" in text

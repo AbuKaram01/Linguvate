@@ -48,7 +48,7 @@ def missing_message(engine: str) -> str:
     _module, package, job = _LIBRARIES[engine]
     return (
         f"{job} needs the {package} library, which is not installed. On Linux, run "
-        "`sudo /usr/lib/karamvt/setup-venv` to set it up; on Windows, reinstall KaramVT."
+        "`sudo /usr/lib/linguvate/setup-venv` to set it up; on Windows, reinstall Linguvate."
     )
 
 

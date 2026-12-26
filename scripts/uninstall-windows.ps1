@@ -10,7 +10,7 @@
     Your downloaded models, OCR language data, translation history and settings are kept unless you ask for them to be
     deleted.
 .PARAMETER RemoveGtk
-    Also delete the GTK runtime the installer downloaded (%LOCALAPPDATA%\karamvt\gtk).
+    Also delete the GTK runtime the installer downloaded (%LOCALAPPDATA%\linguvate\gtk).
 .PARAMETER RemoveData
     Also delete downloaded models, OCR language data, translation history and settings. Cannot be undone.
 .PARAMETER Force
@@ -35,10 +35,10 @@ if ($env:OS -ne 'Windows_NT') {
 }
 $ErrorActionPreference = 'Stop'
 
-$AppId       = 'io.github.AbuKaram01.KaramVT'
+$AppId       = 'io.github.AbuKaram01.Linguvate'
 $ProjectRoot = Split-Path -Parent $PSScriptRoot
-$DataRoot    = Join-Path $env:LOCALAPPDATA 'karamvt'
-$ConfigRoot  = Join-Path $env:APPDATA 'karamvt'
+$DataRoot    = Join-Path $env:LOCALAPPDATA 'linguvate'
+$ConfigRoot  = Join-Path $env:APPDATA 'linguvate'
 
 function Info($Text) { Write-Host "==> $Text" -ForegroundColor Cyan }
 function Remove-IfPresent([string]$Path) {
@@ -51,7 +51,7 @@ if ($RemoveData -and -not $Force) {
     if ($answer -ne 'YES') { Write-Host 'Nothing was deleted.'; exit 1 }
 }
 
-Remove-IfPresent (Join-Path ([Environment]::GetFolderPath('Programs')) 'KaramVT.lnk')
+Remove-IfPresent (Join-Path ([Environment]::GetFolderPath('Programs')) 'Linguvate.lnk')
 Remove-IfPresent (Join-Path $ProjectRoot '.venv')
 # The portable Tesseract the installer fetched; it is not your data.
 Remove-IfPresent (Join-Path $DataRoot 'tesseract')
@@ -59,7 +59,7 @@ Remove-IfPresent (Join-Path $DataRoot 'tesseract')
 $carriedGtk = Join-Path $ProjectRoot 'gtk'
 if (Test-Path (Join-Path $carriedGtk 'gvsbuild-release.txt')) { Remove-IfPresent $carriedGtk }
 Remove-IfPresent "HKCU:\Software\Classes\AppUserModelId\$AppId"
-[Environment]::SetEnvironmentVariable('KARAMVT_GTK_DIR', $null, 'User')
+[Environment]::SetEnvironmentVariable('LINGUVATE_GTK_DIR', $null, 'User')
 
 if ($RemoveGtk) { Remove-IfPresent (Join-Path $DataRoot 'gtk') }
 if ($RemoveData) {

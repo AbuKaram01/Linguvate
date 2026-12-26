@@ -1,12 +1,12 @@
 # SPDX-FileCopyrightText: 2026 AbuKaram01
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #
-# check-installed.ps1 - checks an installation made by karamvt-<version>-windows-setup.exe, for the manual CI job
+# check-installed.ps1 - checks an installation made by linguvate-<version>-windows-setup.exe, for the manual CI job
 # "windows-installer-run" and for a trial installation in a virtual machine.
 
 <#
 .SYNOPSIS
-    Checks that an installation made by the KaramVT installer looks the way a user's machine should.
+    Checks that an installation made by the Linguvate installer looks the way a user's machine should.
 .DESCRIPTION
     Stops with an error at the first thing that is wrong. It checks that
 
@@ -27,7 +27,7 @@
     powershell -ExecutionPolicy Bypass -File packaging\windows\check-installed.ps1 -ExpectBundledPython
 #>
 param(
-    [string]$App = (Join-Path $env:LOCALAPPDATA 'Programs\KaramVT'),
+    [string]$App = (Join-Path $env:LOCALAPPDATA 'Programs\Linguvate'),
     [int]$SecondsToRun = 15,
     [switch]$ExpectBundledPython
 )
@@ -51,7 +51,7 @@ Get-Content (Join-Path $gtk 'gvsbuild-release.txt') | ForEach-Object { Write-Hos
 Ok "GTK is in $gtk"
 
 # 2. Nothing was downloaded to the place where the install script puts a runtime of its own.
-$downloaded = Join-Path $env:LOCALAPPDATA 'karamvt\gtk'
+$downloaded = Join-Path $env:LOCALAPPDATA 'linguvate\gtk'
 if (Test-Path $downloaded) { throw "GTK was downloaded into $downloaded although the installer carries it." }
 Ok 'no second copy of GTK was downloaded'
 
@@ -70,7 +70,7 @@ if (-not $llamaWheels) {
     throw "The installer did not put the Python libraries (a wheelhouse with llama-cpp-python) in $wheelhouse."
 }
 Ok "the Python libraries are in $wheelhouse"
-$installLog = Join-Path $env:LOCALAPPDATA 'karamvt\install.log'
+$installLog = Join-Path $env:LOCALAPPDATA 'linguvate\install.log'
 if (-not (Test-Path $installLog)) { throw "The install script left no log at $installLog." }
 $logText = Get-Content $installLog -Raw
 if ($logText -notmatch 'Python libraries installed from the wheelhouse') {
@@ -84,8 +84,8 @@ foreach ($forbidden in 'downloading them instead', 'building it from source', 'I
 }
 Ok 'the libraries were installed from the wheelhouse, with nothing downloaded or compiled'
 if ($ExpectBundledPython) {
-    if ($logText -notmatch 'installer that came with KaramVT') {
-        throw "Python was not installed from the installer that came with KaramVT; see $installLog."
+    if ($logText -notmatch 'installer that came with Linguvate') {
+        throw "Python was not installed from the installer that came with Linguvate; see $installLog."
     }
     $venvHome = Get-Content (Join-Path $App '.venv\pyvenv.cfg') |
         Where-Object { $_ -match '^home\s*=' } |
@@ -93,18 +93,18 @@ if ($ExpectBundledPython) {
     if (-not $venvHome -or $venvHome -notmatch 'Programs\\Python\\Python\d+') {
         throw "The environment was not made from the Python that the installer installed ($venvHome)."
     }
-    Ok "Python came from the installer inside KaramVT ($($venvHome.Trim()))"
+    Ok "Python came from the installer inside Linguvate ($($venvHome.Trim()))"
 }
 
 # 4. GTK loads from that folder, with nothing telling the application where it is.
-Remove-Item Env:KARAMVT_GTK_DIR -ErrorAction SilentlyContinue
-$probe = Join-Path ([IO.Path]::GetTempPath()) 'karamvt-check-installed.py'
+Remove-Item Env:LINGUVATE_GTK_DIR -ErrorAction SilentlyContinue
+$probe = Join-Path ([IO.Path]::GetTempPath()) 'linguvate-check-installed.py'
 Set-Content -LiteralPath $probe -Encoding UTF8 -Value @'
 import sys
 from pathlib import Path
 
-import karamvt.gui  # prepares the runtime before GTK is imported
-from karamvt import winsupport
+import linguvate.gui  # prepares the runtime before GTK is imported
+from linguvate import winsupport
 import gi
 
 gi.require_version("Gtk", "4.0")
@@ -126,7 +126,7 @@ assert found is not None and found.resolve() == beside.resolve(), (
 if ($LASTEXITCODE -ne 0) { throw "GTK did not load from the installer's folder (exit code $LASTEXITCODE)." }
 Ok 'GTK and libadwaita load from the installer''s folder'
 
-# 4b. What OCR Settings' "Tesseract is installed" row shows. The row asks karamvt.core.ocr.check_engine(), and OCR
+# 4b. What OCR Settings' "Tesseract is installed" row shows. The row asks linguvate.core.ocr.check_engine(), and OCR
 # itself uses the same lookup, so the installed program must find the Tesseract that came with the installer and get
 # its version, both from a console program (python.exe) and from one that has no console, as the Start menu entry
 # runs it (pythonw.exe: where a program started without a window of its own behaves differently).
@@ -135,7 +135,7 @@ import json
 import sys
 import time
 
-from karamvt.core import ocr
+from linguvate.core import ocr
 
 started = time.monotonic()
 status = ocr.check_engine()
@@ -153,7 +153,7 @@ with open(sys.argv[1], "w", encoding="utf-8") as handle:
 
 # Runs the probe with one interpreter of the installed environment and returns what it wrote.
 function Get-EngineAnswer([string]$Interpreter, [string]$ProbeScript) {
-    $answerFile = Join-Path ([IO.Path]::GetTempPath()) "karamvt-engine-$Interpreter.json"
+    $answerFile = Join-Path ([IO.Path]::GetTempPath()) "linguvate-engine-$Interpreter.json"
     Remove-Item -LiteralPath $answerFile -ErrorAction SilentlyContinue
     $arguments = "`"$ProbeScript`"", "`"$answerFile`""
     Start-Process -FilePath (Join-Path $App ".venv\Scripts\$Interpreter") -ArgumentList $arguments `
@@ -187,7 +187,7 @@ function Assert-FindsBundledTesseract([string]$Interpreter, $Engine, [string]$Bu
 
 $bundledTesseract = Join-Path $App 'tesseract\tesseract.exe'
 if (Test-Path -LiteralPath $bundledTesseract) {
-    $engineProbe = Join-Path ([IO.Path]::GetTempPath()) 'karamvt-check-engine.py'
+    $engineProbe = Join-Path ([IO.Path]::GetTempPath()) 'linguvate-check-engine.py'
     Set-Content -LiteralPath $engineProbe -Encoding UTF8 -Value $engineProbeSource
     foreach ($interpreter in 'python.exe', 'pythonw.exe') {
         Assert-FindsBundledTesseract $interpreter (Get-EngineAnswer $interpreter $engineProbe) $bundledTesseract
@@ -201,14 +201,14 @@ if (Test-Path -LiteralPath $bundledTesseract) {
 
 # 5. The application starts and keeps running.
 $pythonw = Join-Path $App '.venv\Scripts\pythonw.exe'
-$process = Start-Process -FilePath $pythonw -ArgumentList '-m', 'karamvt.gui' -WorkingDirectory $App -PassThru
+$process = Start-Process -FilePath $pythonw -ArgumentList '-m', 'linguvate.gui' -WorkingDirectory $App -PassThru
 Start-Sleep -Seconds $SecondsToRun
 $exited = $process.HasExited
 # pythonw starts the real interpreter as a child, so the whole tree has to be stopped. taskkill fails when part of
 # that tree is already gone, and a script that ends right after it would exit with taskkill's code: so it is run by
 # cmd and its code forgotten.
 if (-not $exited) { cmd /c "taskkill /PID $($process.Id) /T /F >nul 2>&1"; $global:LASTEXITCODE = 0 }
-$log = Join-Path $env:LOCALAPPDATA 'karamvt\karamvt.log'
-if (Test-Path $log) { Write-Host '--- karamvt.log'; Get-Content $log }
+$log = Join-Path $env:LOCALAPPDATA 'linguvate\linguvate.log'
+if (Test-Path $log) { Write-Host '--- linguvate.log'; Get-Content $log }
 if ($exited) { throw "The application exited early with code $($process.ExitCode)." }
 Ok "the application was still running after $SecondsToRun seconds"

@@ -11,9 +11,9 @@ import re
 
 import pytest
 
-from karamvt.core.cancel import CancelToken, OperationCancelled
-from karamvt.core.languages import LANGUAGES
-from karamvt.core.llm_settings import default_sampling
+from linguvate.core.cancel import CancelToken, OperationCancelled
+from linguvate.core.languages import LANGUAGES
+from linguvate.core.llm_settings import default_sampling
 
 ENGLISH, ARABIC = LANGUAGES["en"], LANGUAGES["ar"]
 

@@ -15,8 +15,8 @@ from pathlib import Path
 
 import pytest
 
-from karamvt.core import ocr, paths, tessdata_manager
-from karamvt.core.languages import language_for_code
+from linguvate.core import ocr, paths, tessdata_manager
+from linguvate.core.languages import language_for_code
 
 
 @pytest.fixture(autouse=True)
@@ -87,7 +87,7 @@ def test_windows_own_search_finds_a_program_the_way_windows_does(monkeypatch):
     monkeypatch.undo()
     found = ocr._windows_program_search("cmd")
     assert found and found.lower().endswith("cmd.exe") and os.path.isfile(found)
-    assert ocr._windows_program_search("no-such-program-karamvt-test") is None
+    assert ocr._windows_program_search("no-such-program-linguvate-test") is None
 
 
 def test_the_installer_folder_is_not_searched_outside_windows(monkeypatch, linux, tmp_path):
@@ -117,11 +117,11 @@ def test_winget_is_the_install_command_on_windows(monkeypatch):
     assert "winget install UB-Mannheim.TesseractOCR" in ocr._install_hint()
 
 
-# --- KaramVT's own copy of tesseract.exe ---
+# --- Linguvate's own copy of tesseract.exe ---
 
 @pytest.fixture
 def own_copy(monkeypatch, tmp_path):
-    """A tesseract.exe where the installer (or the install script) puts KaramVT's own copy."""
+    """A tesseract.exe where the installer (or the install script) puts Linguvate's own copy."""
     exe = tmp_path / "app" / "tesseract" / "tesseract.exe"
     exe.parent.mkdir(parents=True)
     exe.write_text("")
@@ -129,7 +129,7 @@ def own_copy(monkeypatch, tmp_path):
     return str(exe)
 
 
-def test_the_copy_that_ships_with_karamvt_wins_over_everything_else(monkeypatch, windows, own_copy):
+def test_the_copy_that_ships_with_linguvate_wins_over_everything_else(monkeypatch, windows, own_copy):
     monkeypatch.setattr(ocr.shutil, "which", lambda name: "C:/tools/tesseract.exe")  # Another one is on PATH.
     assert ocr.find_tesseract() == own_copy
 
@@ -154,14 +154,14 @@ def test_the_own_copy_sits_beside_the_program_and_in_the_data_folder(monkeypatch
     assert data_side == str(tmp_path / "data" / "tesseract" / "tesseract.exe")
 
 
-# scripts/install-windows.ps1 unpacks the copy into %LOCALAPPDATA%\karamvt whatever XDG_DATA_HOME says, so that
+# scripts/install-windows.ps1 unpacks the copy into %LOCALAPPDATA%\linguvate whatever XDG_DATA_HOME says, so that
 # folder is looked in too (the CI job that reads a picture through a language folder with a space in its path
 # sets XDG_DATA_HOME, and the program must still be found).
 
 def test_the_copy_the_install_script_unpacked_is_found_when_xdg_data_home_points_elsewhere(
     monkeypatch, windows, tmp_path
 ):
-    exe = tmp_path / "Local" / "karamvt" / "tesseract" / "tesseract.exe"
+    exe = tmp_path / "Local" / "linguvate" / "tesseract" / "tesseract.exe"
     exe.parent.mkdir(parents=True)
     exe.write_text("")
     monkeypatch.setenv("LOCALAPPDATA", str(tmp_path / "Local"))
@@ -172,29 +172,29 @@ def test_the_copy_the_install_script_unpacked_is_found_when_xdg_data_home_points
 
 def test_a_copy_in_the_xdg_data_folder_wins_over_the_install_script_folder(monkeypatch, windows, tmp_path):
     for base in ("Local", "Ali Hassan"):
-        exe = tmp_path / base / "karamvt" / "tesseract" / "tesseract.exe"
+        exe = tmp_path / base / "linguvate" / "tesseract" / "tesseract.exe"
         exe.parent.mkdir(parents=True)
         exe.write_text("")
     monkeypatch.setenv("LOCALAPPDATA", str(tmp_path / "Local"))
     monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path / "Ali Hassan"))
     monkeypatch.setattr(ocr.shutil, "which", lambda name: None)
-    assert ocr.find_tesseract() == str(tmp_path / "Ali Hassan" / "karamvt" / "tesseract" / "tesseract.exe")
+    assert ocr.find_tesseract() == str(tmp_path / "Ali Hassan" / "linguvate" / "tesseract" / "tesseract.exe")
 
 
 def test_the_install_script_folder_is_the_last_of_the_own_copies(monkeypatch, windows, tmp_path):
     monkeypatch.setenv("LOCALAPPDATA", str(tmp_path / "Local"))
     monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path / "Ali Hassan"))
     program_side, data_side, installed_side = ocr._bundled_tesseract_candidates()
-    assert data_side == str(tmp_path / "Ali Hassan" / "karamvt" / "tesseract" / "tesseract.exe")
-    assert installed_side == str(tmp_path / "Local" / "karamvt" / "tesseract" / "tesseract.exe")
+    assert data_side == str(tmp_path / "Ali Hassan" / "linguvate" / "tesseract" / "tesseract.exe")
+    assert installed_side == str(tmp_path / "Local" / "linguvate" / "tesseract" / "tesseract.exe")
 
 
 def test_one_data_folder_is_listed_once(monkeypatch, windows, tmp_path):
-    monkeypatch.setattr(paths, "is_windows", lambda: True)  # So the data folder is %LOCALAPPDATA%\karamvt too.
+    monkeypatch.setattr(paths, "is_windows", lambda: True)  # So the data folder is %LOCALAPPDATA%\linguvate too.
     monkeypatch.delenv("XDG_DATA_HOME", raising=False)
     monkeypatch.setenv("LOCALAPPDATA", str(tmp_path / "Local"))
     candidates = ocr._bundled_tesseract_candidates()
-    assert candidates[1:] == [str(tmp_path / "Local" / "karamvt" / "tesseract" / "tesseract.exe")]
+    assert candidates[1:] == [str(tmp_path / "Local" / "linguvate" / "tesseract" / "tesseract.exe")]
 
 
 def test_there_is_no_install_script_folder_without_localappdata(monkeypatch, windows, tmp_path):

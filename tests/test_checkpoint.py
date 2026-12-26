@@ -16,8 +16,8 @@ import types
 
 import pytest
 
-from karamvt.core import checkpoint
-from karamvt.core.checkpoint import (
+from linguvate.core import checkpoint
+from linguvate.core.checkpoint import (
     SCHEMA,
     TRANSCRIPT_UNIT,
     JobStore,
@@ -27,7 +27,7 @@ from karamvt.core.checkpoint import (
     model_signature,
     unit_header,
 )
-from karamvt.core.models import Caption
+from linguvate.core.models import Caption
 
 WHISPER = {"path": "/models/whisper", "size": 10, "mtime_ns": 5}
 LLM = {"path": "/models/llm.gguf", "size": 20, "mtime_ns": 6}

@@ -19,10 +19,10 @@ from gui_support import (
     Adw, AppConfig, Gtk, capture_toasts, downloader, env, pump, walk, toast_text,
 )
 
-from karamvt.core import tessdata_manager
-from karamvt.core.ocr import OEM_OPTIONS, PSM_OPTIONS, TESS_TOGGLES
-from karamvt.gui import ocr_settings_dialog as module
-from karamvt.gui.ocr_settings_dialog import OcrSettingsDialog
+from linguvate.core import tessdata_manager
+from linguvate.core.ocr import OEM_OPTIONS, PSM_OPTIONS, TESS_TOGGLES
+from linguvate.gui import ocr_settings_dialog as module
+from linguvate.gui.ocr_settings_dialog import OcrSettingsDialog
 
 TIERS = [tier for tier, _label in tessdata_manager.QUALITY_TIERS]
 PSM_WITH_OSD = next(index for index, (psm, _label, _desc) in enumerate(PSM_OPTIONS) if psm == 1)

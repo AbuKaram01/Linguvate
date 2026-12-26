@@ -20,9 +20,9 @@ import tempfile
 
 import pytest
 
-from karamvt.core import ascii_paths, ocr
-from karamvt.core.ascii_paths import ProgramNotFound, TesseractFailed, launchable, must_guard, run_tesseract
-from karamvt.core.languages import language_for_code
+from linguvate.core import ascii_paths, ocr
+from linguvate.core.ascii_paths import ProgramNotFound, TesseractFailed, launchable, must_guard, run_tesseract
+from linguvate.core.languages import language_for_code
 
 ARABIC = "\u0623\u062d\u0645\u062f"                 # "Ahmad" in Arabic letters.
 PICTURE_NAME = "\u0635\u0641\u062d\u0629.png"       # "page.png" with an Arabic file name.
@@ -386,7 +386,7 @@ def test_a_real_tesseract_reads_a_picture_with_arabic_letters_in_temp(windows, a
     import pytesseract
     monkeypatch.setattr(pytesseract.pytesseract, "tesseract_cmd", "tesseract")
     image = Image.new("RGB", (900, 160), "white")
-    ImageDraw.Draw(image).text((20, 40), "Hello KaramVT 12345", fill="black", font=ImageFont.load_default(size=64))
+    ImageDraw.Draw(image).text((20, 40), "Hello Linguvate 12345", fill="black", font=ImageFont.load_default(size=64))
     path = tmp_path / ARABIC / PICTURE_NAME
     path.parent.mkdir(parents=True, exist_ok=True)
     image.save(path)

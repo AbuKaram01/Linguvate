@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 AbuKaram01
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
-r"""Which DLLs does an installed KaramVT need that nothing inside it provides?
+r"""Which DLLs does an installed Linguvate need that nothing inside it provides?
 
 A machine that has never had the Microsoft Visual C++ Redistributable has no ``msvcp140.dll``. Python's own
 installer brings ``vcruntime140.dll``, but libraries such as ctranslate2 (faster-whisper) and onnxruntime also import
@@ -19,7 +19,7 @@ the files themselves, so it also runs on a machine without Windows. Delay-loaded
 only: they are looked up when first used, not when the library is loaded.
 
 ``loaded`` (Windows only, run with the installed program's own python.exe) imports the libraries the way the program
-does and prints where each Visual C++ runtime DLL was actually loaded from: KaramVT's folders, the Python folder, or
+does and prints where each Visual C++ runtime DLL was actually loaded from: Linguvate's folders, the Python folder, or
 Windows. On a machine that has the Redistributable a program can start with ``scan`` still reporting gaps, and this
 shows which copy it used.
 
@@ -263,7 +263,7 @@ class Report:
             ``{"importers": n, "unprovided": [files], "provided_by": [folders]}``.
         missing: Static imports that nothing provides and Windows lacks, as DLL name -> importing files.
         delayed: Delay-loaded imports that nothing provides (information only), as DLL name -> importing files.
-        tools: GTK's command-line tools (``gtk\bin\*.exe``), which KaramVT never starts: ``count`` is how many there
+        tools: GTK's command-line tools (``gtk\bin\*.exe``), which Linguvate never starts: ``count`` is how many there
             are, ``needs`` maps each runtime DLL that they lack beside them to the tools that import it.
         allowed: Lower-case DLL names that may be missing without counting as a problem.
     """
@@ -345,7 +345,7 @@ def shared_provider_folders(app: Path, python_home: Path | None, extra: tuple[Pa
     r"""Return the folders whose DLLs every library of the installation can use.
 
     These are the folders as the installed program sets them up. The Python folder is the application directory of
-    the interpreter. KaramVT puts ``gtk\bin`` (and, when the installer carries one, ``vcruntime``) on the DLL search
+    the interpreter. Linguvate puts ``gtk\bin`` (and, when the installer carries one, ``vcruntime``) on the DLL search
     path at start-up (``winsupport``). Wheels that carry their own copies of DLLs (``numpy.libs``, ``av.libs``)
     register their ``*.libs`` folder from their ``__init__``.
 
@@ -431,7 +431,7 @@ def scan(app: Path, python_home: Path | None = None, system_dir: Path | None = N
             own = listings.names(path.parent)
             if path.suffix.lower() == ".exe" and path.parent == tools_folder:
                 # GTK's command-line tools (gdbus.exe, glib-compile-schemas.exe, cjpeg.exe ...): started on their own,
-                # with only their own folder and Windows to look in. KaramVT never starts them, so they are not
+                # with only their own folder and Windows to look in. Linguvate never starts them, so they are not
                 # judged. They are counted, and the runtime DLLs they would lack are noted for information.
                 report.tools["count"] += 1
                 for raw in imports.static:
@@ -551,7 +551,7 @@ def format_report(report: Report) -> list[str]:
             or "nothing from the machine"
         )
         lines.append(
-            f"GTK's {report.tools['count']} command-line tools in gtk\\bin are not started by KaramVT "
+            f"GTK's {report.tools['count']} command-line tools in gtk\\bin are not started by Linguvate "
             f"and were not judged; run on their own they would look for: {needs}"
         )
     problems = report.problems()
@@ -663,7 +663,7 @@ def loaded_module_paths() -> list[str]:
 
 
 def _import_all(names: tuple[str, ...]) -> list[tuple[str, str]]:
-    """Import ``karamvt.gui``, GTK and every module of ``names`` in the order the program does, and return the failures.
+    """Import ``linguvate.gui``, GTK and every module of ``names`` in the order the program does; return the failures.
 
     Returns:
         A ``(name, "ExceptionType: message")`` pair for every import that failed.
@@ -678,9 +678,9 @@ def _import_all(names: tuple[str, ...]) -> list[tuple[str, str]]:
         except BaseException as error:  # noqa: BLE001 - every failure is the answer here
             failures.append((name, f"{type(error).__name__}: {error}"))
 
-    # Importing karamvt.gui runs winsupport.prepare_runtime(), which prepares the DLL folders; the program does that
+    # Importing linguvate.gui runs winsupport.prepare_runtime(), which prepares the DLL folders; the program does that
     # before GTK is imported, so it has to come first here too.
-    attempt("karamvt.gui", lambda: importlib.import_module("karamvt.gui"))
+    attempt("linguvate.gui", lambda: importlib.import_module("linguvate.gui"))
 
     def gtk() -> None:
         import gi
@@ -763,8 +763,8 @@ def run_loaded(app: Path, python_home: Path | None, strict: bool, names: tuple[s
 # --- Command line ---
 
 def _default_app() -> Path:
-    r"""Return the folder where the installer puts the program by default: ``%LOCALAPPDATA%\Programs\KaramVT``."""
-    return Path(os.environ.get("LOCALAPPDATA", str(Path.home()))) / "Programs" / "KaramVT"
+    r"""Return the folder where the installer puts the program by default: ``%LOCALAPPDATA%\Programs\Linguvate``."""
+    return Path(os.environ.get("LOCALAPPDATA", str(Path.home()))) / "Programs" / "Linguvate"
 
 
 def main(argv: list[str] | None = None) -> int:

@@ -7,8 +7,8 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from karamvt.core.checkpoint import PartialInfo, ResumeReport, UnitStatus
-from karamvt.gui.formatting import duration_label, full_time, preview, relative_time, resume_summary
+from linguvate.core.checkpoint import PartialInfo, ResumeReport, UnitStatus
+from linguvate.gui.formatting import duration_label, full_time, preview, relative_time, resume_summary
 
 UTC = timezone.utc
 NOON = datetime(2026, 10, 21, 12, 0, tzinfo=UTC).timestamp()

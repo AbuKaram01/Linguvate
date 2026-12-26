@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 AbuKaram01
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #
-# build-windows.ps1 - builds the Windows installer (packaging\dist\karamvt-<version>-windows-setup.exe).
+# build-windows.ps1 - builds the Windows installer (packaging\dist\linguvate-<version>-windows-setup.exe).
 # It needs Inno Setup 6 (winget install JRSoftware.InnoSetup) and can be run from anywhere.
 
 <#
@@ -167,7 +167,7 @@ function Add-PythonBundle {
 }
 
 # The Visual C++ runtime DLLs go into packaging\vcruntime; the installer script picks them up when they exist, and the
-# program loads them before anything else (src\karamvt\winsupport.py). Made afresh every time.
+# program loads them before anything else (src\linguvate\winsupport.py). Made afresh every time.
 function Add-VcRuntimeBundle {
     if (Test-Path (Join-Path $PSScriptRoot 'vcruntime')) {
         Remove-Item (Join-Path $PSScriptRoot 'vcruntime') -Recurse -Force
@@ -217,6 +217,6 @@ if ($NoPython) {
 Add-VcRuntimeBundle
 
 $compiler = Find-InnoSetup
-& $compiler "/DAppVersion=$Version" (Join-Path $PSScriptRoot 'windows\karamvt.iss')
+& $compiler "/DAppVersion=$Version" (Join-Path $PSScriptRoot 'windows\linguvate.iss')
 if ($LASTEXITCODE -ne 0) { throw "ISCC failed with exit code $LASTEXITCODE." }
-Write-Host "Built: $(Join-Path $PSScriptRoot "dist\karamvt-$Version-windows-setup.exe")"
+Write-Host "Built: $(Join-Path $PSScriptRoot "dist\linguvate-$Version-windows-setup.exe")"

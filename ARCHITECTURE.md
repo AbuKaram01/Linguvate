@@ -1,6 +1,6 @@
 # Architecture
 
-KaramVT is a GTK 4 desktop application over a GUI-free core. The core
+Linguvate is a GTK 4 desktop application over a GUI-free core. The core
 turns videos and subtitle files into (translated) subtitle files and
 translates text; the interface only drives it.
 
@@ -21,7 +21,7 @@ a test.
 ## Layout
 
 ```
-src/karamvt/
+src/linguvate/
 ├── config.py        Persistent settings (AppConfig)
 ├── winsupport.py    Windows start-up: GTK runtime, bundled DLLs, notifications
 ├── core/            Pipelines, engines, storage. No GUI code
@@ -105,11 +105,11 @@ both.
 
 | Target | How |
 |--------|-----|
-| `.deb`, `.rpm` | `packaging/build.sh`. Ships the sources to `/opt/karamvt`; `setup-venv` creates `/opt/karamvt/venv` and installs the libraries |
+| `.deb`, `.rpm` | `packaging/build.sh`. Ships the sources to `/opt/linguvate`; `setup-venv` creates `/opt/linguvate/venv` and installs the libraries |
 | Arch | `packaging/arch/PKGBUILD`. Same setup script; a pacman hook rebuilds the environment after a Python upgrade |
 | Windows | `packaging/build-windows.ps1` compiles an Inno Setup installer that bundles GTK 4, Tesseract, the Python installer, a wheelhouse and the VC++ runtime, then runs `scripts/install-windows.ps1` |
 
-Each Linux format has a `karamvt` (CPU) and a `karamvt-cuda` variant; the
+Each Linux format has a `linguvate` (CPU) and a `linguvate-cuda` variant; the
 variant decides how `llama-cpp-python` is built.
 
 ## Testing and CI

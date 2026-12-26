@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 AbuKaram01
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
-"""The download manager (karamvt.services): one download at a time, and its result saved as the selected model."""
+"""The download manager (linguvate.services): one download at a time, and its result saved as the selected model."""
 
 import threading
 import time
@@ -9,10 +9,10 @@ from pathlib import Path
 
 import pytest
 
-from karamvt.config import AppConfig
-from karamvt.core.catalog import LLMS, WHISPERS, option_by_key
-from karamvt.core.downloads import DownloadCancelled, DownloadProgress
-from karamvt.services import DownloadBusyError, DownloadEventKind, DownloadManager, use_model
+from linguvate.config import AppConfig
+from linguvate.core.catalog import LLMS, WHISPERS, option_by_key
+from linguvate.core.downloads import DownloadCancelled, DownloadProgress
+from linguvate.services import DownloadBusyError, DownloadEventKind, DownloadManager, use_model
 
 WHISPER = WHISPERS[0]
 LLM = LLMS[0]
@@ -205,7 +205,7 @@ def test_use_model_sets_the_field_for_its_kind_only(config_file, tmp_path):
 def test_use_model_without_a_chosen_folder_uses_the_default_one(config_file, monkeypatch, tmp_path):
     monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path))
     chosen = use_model(option_by_key("whisper.large-v3-turbo"))
-    assert chosen == tmp_path / "karamvt" / "models" / "faster-whisper-large-v3-turbo"
+    assert chosen == tmp_path / "linguvate" / "models" / "faster-whisper-large-v3-turbo"
     assert AppConfig.load().whisper_model_path == str(chosen)
 
 

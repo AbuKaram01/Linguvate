@@ -9,7 +9,7 @@ import subprocess
 import pytest
 from packaging_support import APP_ID, ROOT, WINDOWS, needs_pwsh
 
-import karamvt
+import linguvate
 
 
 POWERSHELL_SCRIPTS = [
@@ -26,25 +26,25 @@ POWERSHELL_SCRIPTS = [
 
 
 def test_the_windows_icon_and_installer_files_exist():
-    assert (ROOT / "data" / "windows" / "karamvt.ico").is_file()
-    assert (WINDOWS / "karamvt.iss").is_file()
+    assert (ROOT / "data" / "windows" / "linguvate.ico").is_file()
+    assert (WINDOWS / "linguvate.iss").is_file()
     for script in POWERSHELL_SCRIPTS:
         assert script.is_file(), script
 
 
 def test_the_installer_script_matches_the_package_version_and_app_id():
-    text = (WINDOWS / "karamvt.iss").read_text(encoding="utf-8")
-    assert f'#define AppVersion "{karamvt.__version__}"' in text
+    text = (WINDOWS / "linguvate.iss").read_text(encoding="utf-8")
+    assert f'#define AppVersion "{linguvate.__version__}"' in text
     assert f'#define AppId "{APP_ID}"' in text
-    assert karamvt.APP_ID == APP_ID
+    assert linguvate.APP_ID == APP_ID
 
 
 def test_the_installer_runs_the_install_script_per_user_and_cleans_up_after_itself():
-    text = (WINDOWS / "karamvt.iss").read_text(encoding="utf-8")
+    text = (WINDOWS / "linguvate.iss").read_text(encoding="utf-8")
     assert "PrivilegesRequired=lowest" in text
     assert "scripts\\install-windows.ps1" in text and "-NoShortcut" in text
-    assert "{localappdata}\\karamvt\\gtk" in text and "{app}\\.venv" in text
-    assert "-m karamvt.gui" in text
+    assert "{localappdata}\\linguvate\\gtk" in text and "{app}\\.venv" in text
+    assert "-m linguvate.gui" in text
     deletions = [
         line.lower() for line in text.split("[UninstallDelete]")[1].split("[Code]")[0].splitlines()
         if line.strip() and not line.startswith(";")
@@ -61,8 +61,8 @@ def test_pygobject_is_not_requested_from_pypi_on_windows():
 def test_the_install_script_follows_the_runtime_that_the_application_looks_for():
     text = (ROOT / "scripts" / "install-windows.ps1").read_text(encoding="utf-8")
     portable = (ROOT / "scripts" / "gtk-portable.ps1").read_text(encoding="utf-8")  # Where Test-GtkRuntime lives.
-    assert "'karamvt'" in text and "'gtk'" in text  # %LOCALAPPDATA%\karamvt\gtk, see winsupport.
-    assert "KARAMVT_GTK_DIR" in text and "-m karamvt.gui" in text
+    assert "'linguvate'" in text and "'gtk'" in text  # %LOCALAPPDATA%\linguvate\gtk, see winsupport.
+    assert "LINGUVATE_GTK_DIR" in text and "-m linguvate.gui" in text
     assert "Adw-1.typelib" in portable
     assert "*adwaita-1-*.dll" in portable                     # The DLL is adwaita-1-0.dll, not libadwaita-...
     assert "UB-Mannheim.TesseractOCR" in text                 # The OCR program is installed with the rest.
@@ -94,15 +94,15 @@ def test_every_powershell_script_parses(script, tmp_path):
 
 
 def test_the_windows_icon_ships_with_the_sources():
-    from karamvt import winsupport
+    from linguvate import winsupport
 
     icon = winsupport.icon_file()
-    assert icon is not None and icon.name == "karamvt.ico"
+    assert icon is not None and icon.name == "linguvate.ico"
     assert icon.read_bytes()[:4] == b"\x00\x00\x01\x00"  # An ICO header with at least one image.
 
 
 def test_the_windows_installer_carries_a_portable_tesseract_when_one_was_prepared():
-    text = (WINDOWS / "karamvt.iss").read_text(encoding="utf-8")
+    text = (WINDOWS / "linguvate.iss").read_text(encoding="utf-8")
     assert "#if DirExists(TesseractFolder)" in text and 'DestDir: "{app}\\tesseract"' in text
     assert 'tesseract-portable.ps1"; DestDir: "{app}\\scripts"' in text  # The install script needs it.
     assert "\\tesseract\"" in text.split("[UninstallDelete]")[1]  # The fetched copy is removed.
@@ -135,14 +135,14 @@ def test_the_scripts_use_the_portable_tesseract_before_winget():
 # --- The GTK runtime inside the Windows installer ---
 
 def test_the_windows_installer_carries_the_gtk_runtime_when_one_was_prepared():
-    text = (WINDOWS / "karamvt.iss").read_text(encoding="utf-8")
+    text = (WINDOWS / "linguvate.iss").read_text(encoding="utf-8")
     assert "#if DirExists(GtkFolder)" in text and 'DestDir: "{app}\\gtk"' in text
     assert 'gtk-portable.ps1"; DestDir: "{app}\\scripts"' in text  # The install script needs it.
     # An upgrade replaces the runtime as a whole, so no file of an older one stays beside the new DLLs ...
     assert 'Type: filesandordirs; Name: "{app}\\gtk"' in text.split("[InstallDelete]")[1].split("[Icons]")[0]
     # ... and the uninstaller removes it, with the one an older installer downloaded.
     removed = text.split("[UninstallDelete]")[1].split("[Code]")[0]
-    assert '"{app}\\gtk"' in removed and '"{localappdata}\\karamvt\\gtk"' in removed
+    assert '"{app}\\gtk"' in removed and '"{localappdata}\\linguvate\\gtk"' in removed
 
 
 def test_the_build_prepares_the_gtk_runtime_afresh_and_can_pin_it():

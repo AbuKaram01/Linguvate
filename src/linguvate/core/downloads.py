@@ -229,7 +229,7 @@ class _Download:
 
     def _open(self, url: str, offset: int):
         """Open *url*, asking for the bytes from *offset* on when resuming."""
-        headers = {"User-Agent": f"KaramVT/{__version__}"}
+        headers = {"User-Agent": f"Linguvate/{__version__}"}
         if offset:
             headers["Range"] = f"bytes={offset}-"
         return self._opener.open(urllib.request.Request(url, headers=headers), timeout=_TIMEOUT_SECONDS)

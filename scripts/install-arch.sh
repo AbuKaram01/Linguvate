@@ -2,7 +2,7 @@
 # SPDX-FileCopyrightText: 2026 AbuKaram01
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #
-# One-command installer for KaramVT on Arch-based systems (Arch, Manjaro, EndeavourOS...),
+# One-command installer for Linguvate on Arch-based systems (Arch, Manjaro, EndeavourOS...),
 # from a git checkout — installs into your own $HOME, like scripts/install-debian.sh.
 # Run from anywhere:  ./scripts/install-arch.sh [--cuda]
 #
@@ -17,7 +17,7 @@ set -euo pipefail
 PROJECT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$PROJECT_ROOT"
 
-APP_ID="io.github.AbuKaram01.KaramVT"
+APP_ID="io.github.AbuKaram01.Linguvate"
 REQUIRED_PYTHON="3.10"
 USE_CUDA=0
 
@@ -90,7 +90,7 @@ info "Installing Python dependencies (faster-whisper / llama-cpp-python are larg
 # pip keeps an installed llama-cpp-python as it is, so a build made for the other variant (CPU
 # vs CUDA) has to be replaced explicitly. The variant of the last build is noted in .venv.
 if .venv/bin/pip show -q llama-cpp-python >/dev/null 2>&1 && \
-        [ "$(cat .venv/karamvt-variant 2>/dev/null || echo cpu)" != "$VARIANT" ]; then
+        [ "$(cat .venv/linguvate-variant 2>/dev/null || echo cpu)" != "$VARIANT" ]; then
     info "Rebuilding llama-cpp-python for the $VARIANT variant..."
     if [ "$USE_CUDA" -eq 1 ]; then
         CMAKE_ARGS="-DGGML_CUDA=on" .venv/bin/pip install --force-reinstall --no-cache-dir --no-deps -q llama-cpp-python
@@ -104,34 +104,34 @@ if [ "$USE_CUDA" -eq 1 ]; then
 else
     .venv/bin/pip install -e . -q
 fi
-echo "$VARIANT" > .venv/karamvt-variant
+echo "$VARIANT" > .venv/linguvate-variant
 ok "Python dependencies installed ($VARIANT)."
 
 info "Installing the desktop launcher and app icon for your user..."
 mkdir -p ~/.local/share/applications ~/.local/share/icons/hicolor
-# The launcher's Exec needs an absolute path: "karamvt-gui" only exists inside .venv/bin,
+# The launcher's Exec needs an absolute path: "linguvate-gui" only exists inside .venv/bin,
 # not on the system PATH, and a desktop entry whose Exec can't be resolved is silently
 # not registered at all.
-sed "s|^Exec=karamvt-gui|Exec=${PROJECT_ROOT}/.venv/bin/karamvt-gui|" \
+sed "s|^Exec=linguvate-gui|Exec=${PROJECT_ROOT}/.venv/bin/linguvate-gui|" \
     "data/${APP_ID}.desktop" > ~/.local/share/applications/"${APP_ID}.desktop"
 cp -r data/icons/hicolor/* ~/.local/share/icons/hicolor/
 gtk-update-icon-cache ~/.local/share/icons/hicolor 2>/dev/null || true
 ok "Desktop launcher and icon installed."
 
 echo
-ok "KaramVT is installed."
+ok "Linguvate is installed."
 echo
 echo "  Run it with:"
-echo "    ${PROJECT_ROOT}/.venv/bin/karamvt-gui"
+echo "    ${PROJECT_ROOT}/.venv/bin/linguvate-gui"
 echo
 echo "  Or activate the virtual environment first:"
 echo "    source ${PROJECT_ROOT}/.venv/bin/activate"
-echo "    karamvt-gui"
+echo "    linguvate-gui"
 echo
-echo "  It should also now appear in your applications menu as \"KaramVT\"."
+echo "  It should also now appear in your applications menu as \"Linguvate\"."
 echo
 echo "First launch: open Preferences (Ctrl+,) and use Download Models to fetch a Whisper"
-echo "model and a translation model, or point KaramVT at the models you already have."
+echo "model and a translation model, or point Linguvate at the models you already have."
 echo
 echo "Note: after an Arch update moves Python to a new minor version, re-run this"
 echo "script once to rebuild .venv."

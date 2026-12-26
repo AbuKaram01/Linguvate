@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 AbuKaram01
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
-"""packaging/windows/dlls.py: which DLLs an installed KaramVT needs that nothing inside it provides.
+"""packaging/windows/dlls.py: which DLLs an installed Linguvate needs that nothing inside it provides.
 
 The script reads the import tables of Windows programs, so these tests build small Windows executables of their own
 (headers, one section, the import tables) and run everywhere. Its answers on real libraries (ctranslate2, onnxruntime,
@@ -17,10 +17,10 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
-_spec = importlib.util.spec_from_file_location("karamvt_dlls", ROOT / "packaging" / "windows" / "dlls.py")
+_spec = importlib.util.spec_from_file_location("linguvate_dlls", ROOT / "packaging" / "windows" / "dlls.py")
 dlls = importlib.util.module_from_spec(_spec)
 # The dataclasses in dlls.py look their own module up in sys.modules, so it has to be registered before it runs.
-sys.modules["karamvt_dlls"] = dlls
+sys.modules["linguvate_dlls"] = dlls
 _spec.loader.exec_module(dlls)
 
 
@@ -308,7 +308,7 @@ def test_gtks_command_line_tools_are_counted_but_not_judged(install):
     assert after.vcpp["msvcp140.dll"]["importers"] == before.vcpp["msvcp140.dll"]["importers"]
     assert after.vcpp["vcruntime140.dll"]["unprovided"] == before.vcpp["vcruntime140.dll"]["unprovided"]
     assert any(
-        line.startswith("GTK's 2 command-line tools in gtk\\bin are not started by KaramVT")
+        line.startswith("GTK's 2 command-line tools in gtk\\bin are not started by Linguvate")
         for line in dlls.format_report(after)
     )
 

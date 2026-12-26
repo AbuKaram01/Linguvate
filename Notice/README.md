@@ -1,6 +1,6 @@
 # Third-Party Notices
 
-KaramVT is licensed under AGPL-3.0-or-later ([LICENSE](../LICENSE)).
+Linguvate is licensed under AGPL-3.0-or-later ([LICENSE](../LICENSE)).
 It builds on the components below. Each license text in this folder is
 the upstream file, unmodified.
 

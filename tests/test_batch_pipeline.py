@@ -15,13 +15,13 @@ import time
 import pytest
 from model_stand_ins import SPEECH
 
-from karamvt.config import AppConfig
-from karamvt.core import checkpoint
-from karamvt.core.cancel import CancelToken, OperationCancelled
-from karamvt.core.checkpoint import JobStore, TRANSCRIPT_UNIT, model_signature, unit_header
-from karamvt.core.languages import LANGUAGES
-from karamvt.core.llm_settings import sampling_from_config
-from karamvt.core.models import Caption, OutputFormat
+from linguvate.config import AppConfig
+from linguvate.core import checkpoint
+from linguvate.core.cancel import CancelToken, OperationCancelled
+from linguvate.core.checkpoint import JobStore, TRANSCRIPT_UNIT, model_signature, unit_header
+from linguvate.core.languages import LANGUAGES
+from linguvate.core.llm_settings import sampling_from_config
+from linguvate.core.models import Caption, OutputFormat
 
 LATER_THAN_A_MONTH = 31 * 86400
 SAVED = "Using the saved transcription (4 segments, English) — skipping speech recognition."

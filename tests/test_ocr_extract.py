@@ -13,9 +13,9 @@ import types
 
 import pytest
 
-from karamvt.core import ocr, tessdata_manager
-from karamvt.core.languages import Language
-from karamvt.core.ocr import OcrEngine, OcrUnsupportedError
+from linguvate.core import ocr, tessdata_manager
+from linguvate.core.languages import Language
+from linguvate.core.ocr import OcrEngine, OcrUnsupportedError
 
 Image = pytest.importorskip("PIL.Image")
 

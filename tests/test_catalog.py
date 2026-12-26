@@ -5,8 +5,8 @@
 
 import pytest
 
-from karamvt.config import AppConfig
-from karamvt.core.catalog import (
+from linguvate.config import AppConfig
+from linguvate.core.catalog import (
     LLM_FAMILIES,
     LLM_QUANTS,
     LLMS,

@@ -142,7 +142,7 @@ jobs:
           if ($setup.Length -lt $size / 8) { throw 'The installer is too small to contain the Python libraries.' }
       - uses: actions/upload-artifact@v7
         with:
-          name: karamvt-windows-setup
+          name: linguvate-windows-setup
           path: packaging/dist/*.exe
 
   # Builds the .deb and .rpm packages and installs each on a clean machine of the distribution it is for (a container),
@@ -185,20 +185,20 @@ jobs:
           bash packaging/build.sh
       - name: Install, run, upgrade and remove the ${{ matrix.format }} package on ${{ matrix.image }}
         run: |
-          package=$(ls packaging/dist/karamvt[_-][0-9]*.${{ matrix.format }})
-          docker run --rm -v "$PWD:/work" -w /work -e KARAMVT_CHECK_ALLOW_NO_SPEECH=${{ matrix.allow_no_speech }} \
+          package=$(ls packaging/dist/linguvate[_-][0-9]*.${{ matrix.format }})
+          docker run --rm -v "$PWD:/work" -w /work -e LINGUVATE_CHECK_ALLOW_NO_SPEECH=${{ matrix.allow_no_speech }} \
             ${{ matrix.image }} bash packaging/check-installed.sh ${{ matrix.format }} "$package"
       # The packages are the same whichever distribution tested them, so one job keeps them.
       - uses: actions/upload-artifact@v7
         if: matrix.name == 'ubuntu-24.04'
         with:
-          name: karamvt-linux-packages
+          name: linguvate-linux-packages
           path: |
             packaging/dist/*.deb
             packaging/dist/*.rpm
 
   # Manual only. Builds the installer and runs it the way a user would (silently), then checks that GTK came from
-  # inside the installer (nothing is downloaded into %LOCALAPPDATA%\karamvt\gtk), that GTK loads and the application
+  # inside the installer (nothing is downloaded into %LOCALAPPDATA%\linguvate\gtk), that GTK loads and the application
   # stays up, and that running the installer again over the first installation (an upgrade) keeps the user's data
   # and leaves a working program.
   windows-installer-run:
@@ -246,7 +246,7 @@ jobs:
       - name: Put something of the user's where an upgrade must not touch it
         shell: pwsh
         run: |
-          $models = Join-Path $env:LOCALAPPDATA 'karamvt\models'
+          $models = Join-Path $env:LOCALAPPDATA 'linguvate\models'
           New-Item -ItemType Directory -Force $models | Out-Null
           Set-Content (Join-Path $models 'keep-me.txt') 'the user''s data'
       - name: Run the installer again over the first installation (an upgrade)
@@ -256,10 +256,10 @@ jobs:
       - name: Check the upgraded installation
         shell: pwsh
         run: |
-          $keepMe = Join-Path $env:LOCALAPPDATA 'karamvt\models\keep-me.txt'
+          $keepMe = Join-Path $env:LOCALAPPDATA 'linguvate\models\keep-me.txt'
           if (-not (Test-Path $keepMe)) { throw "The upgrade removed the user's data." }
           # Same Python, so the Python environment of the first installation is reused, not made again.
-          $log = Get-Content (Join-Path $env:LOCALAPPDATA 'karamvt\install.log') -Raw
+          $log = Get-Content (Join-Path $env:LOCALAPPDATA 'linguvate\install.log') -Raw
           if ($log -match 'recreating it') {
               throw 'The upgrade recreated the Python environment although Python had not changed.'
           }
@@ -280,7 +280,7 @@ jobs:
         env:
           PYTHONUTF8: "1"
         run: |
-          $app = Join-Path $env:LOCALAPPDATA 'Programs\KaramVT'
+          $app = Join-Path $env:LOCALAPPDATA 'Programs\Linguvate'
           & "$app\.venv\Scripts\python.exe" -I packaging\windows\dlls.py scan --app $app --strict `
               --allow libcrypto-3-x64.dll --allow libssl-3-x64.dll `
               --json "$env:RUNNER_TEMP\dll-scan.json" --github
@@ -294,7 +294,7 @@ jobs:
         env:
           PYTHONUTF8: "1"
         run: |
-          $app = Join-Path $env:LOCALAPPDATA 'Programs\KaramVT'
+          $app = Join-Path $env:LOCALAPPDATA 'Programs\Linguvate'
           & "$app\.venv\Scripts\python.exe" packaging\windows\dlls.py loaded --app $app --strict
           if ($LASTEXITCODE -ne 0) {
               throw ("A library failed to import or a Visual C++ runtime DLL came from the machine instead of the " +
@@ -335,7 +335,7 @@ jobs:
       - name: The Start menu entry points at something that exists
         shell: pwsh
         run: |
-          $link = Join-Path ([Environment]::GetFolderPath('Programs')) 'KaramVT.lnk'
+          $link = Join-Path ([Environment]::GetFolderPath('Programs')) 'Linguvate.lnk'
           if (-not (Test-Path $link)) { throw "Start menu entry missing: $link" }
           $shortcut = (New-Object -ComObject WScript.Shell).CreateShortcut($link)
           "Target:    $($shortcut.TargetPath)"
@@ -347,8 +347,8 @@ jobs:
         run: |
           # The install script unpacked a portable Tesseract (the runner has 7-Zip and no winget): the application
           # has to find it by itself.
-          $tessdata = Join-Path $env:LOCALAPPDATA 'karamvt\tesseract\tessdata'
-          $packs = Join-Path $env:RUNNER_TEMP 'Ali Hassan\karamvt\tessdata\fast'
+          $tessdata = Join-Path $env:LOCALAPPDATA 'linguvate\tesseract\tessdata'
+          $packs = Join-Path $env:RUNNER_TEMP 'Ali Hassan\linguvate\tessdata\fast'
           New-Item -ItemType Directory -Force $packs | Out-Null
           Copy-Item (Join-Path $tessdata 'eng.traineddata') $packs
           Copy-Item (Join-Path $tessdata 'osd.traineddata') $packs
@@ -356,20 +356,20 @@ jobs:
           @'
           import sys
           from PIL import Image, ImageDraw, ImageFont
-          from karamvt.core import ocr, tessdata_manager
-          from karamvt.core.languages import language_for_code
+          from linguvate.core import ocr, tessdata_manager
+          from linguvate.core.languages import language_for_code
 
           status = ocr.check_engine()
           print("engine:", status)
           assert status.ok, "tesseract was not found or would not run"
           found = ocr.find_tesseract()
           print("program:", found)
-          assert found and "karamvt" in found.lower(), "KaramVT should be using its own unpacked copy of tesseract.exe"
+          assert found and "linguvate" in found.lower(), "Linguvate should be using its own unpacked copy of tesseract.exe"
           assert " " in str(tessdata_manager.APP_DATA_DIR), "the language folder should contain a space"
 
           image = Image.new("RGB", (900, 160), "white")
           ImageDraw.Draw(image).text(
-              (20, 40), "Hello KaramVT 12345", fill="black", font=ImageFont.load_default(size=64)
+              (20, 40), "Hello Linguvate 12345", fill="black", font=ImageFont.load_default(size=64)
           )
           image.save("ocr-sample.png")
 
@@ -384,14 +384,14 @@ jobs:
       - name: The Tesseract row finds whatever OCR would run
         shell: pwsh
         run: |
-          # OCR Settings says whether Tesseract is installed from karamvt.core.ocr.find_tesseract(); OCR itself uses the
+          # OCR Settings says whether Tesseract is installed from linguvate.core.ocr.find_tesseract(); OCR itself uses the
           # same lookup and, when it finds nothing, lets pytesseract run a plain "tesseract", which Windows finds by its
           # own rules. If the two ever disagree, the row asks for an installation of a program that is working. Here the
-          # copy is somewhere nothing of KaramVT's points to, and on PATH only as a quoted folder (with a space in it),
+          # copy is somewhere nothing of Linguvate's points to, and on PATH only as a quoted folder (with a space in it),
           # which Python's search and Windows' may read differently. Either may find it; they must agree.
           $odd = Join-Path $env:RUNNER_TEMP 'odd place (quoted on PATH)'
           New-Item -ItemType Directory -Force $odd | Out-Null
-          Copy-Item (Join-Path $env:LOCALAPPDATA 'karamvt\tesseract\*') $odd -Recurse
+          Copy-Item (Join-Path $env:LOCALAPPDATA 'linguvate\tesseract\*') $odd -Recurse
           $empty = Join-Path $env:RUNNER_TEMP 'nothing-here'
           New-Item -ItemType Directory -Force $empty | Out-Null
           $env:LOCALAPPDATA = $empty
@@ -405,7 +405,7 @@ jobs:
           import subprocess
           import sys
 
-          from karamvt.core import ocr
+          from linguvate.core import ocr
 
           which = shutil.which("tesseract")
           try:
@@ -433,8 +433,8 @@ jobs:
         shell: pwsh
         run: |
           # tesseract.exe is an ANSI program: it may not take Arabic letters in the paths on its command line. This
-          # step only reports whether it does on this machine; the next one checks what KaramVT does about it.
-          $portable = Join-Path $env:LOCALAPPDATA 'karamvt\tesseract'
+          # step only reports whether it does on this machine; the next one checks what Linguvate does about it.
+          $portable = Join-Path $env:LOCALAPPDATA 'linguvate\tesseract'
           $arabic = Join-Path $env:RUNNER_TEMP ([string]::Join('', [char[]](0x0623, 0x062D, 0x0645, 0x062F)))
           $plain = Join-Path $env:RUNNER_TEMP 'plain'
           New-Item -ItemType Directory -Force $arabic, $plain | Out-Null
@@ -482,12 +482,12 @@ jobs:
               $verdict = if ($text -match 'Hello') { 'works' } else { 'does not work (a limit of Tesseract)' }
               "{0,-46} {1}   {2}" -f $name, $verdict, $text
           }
-      - name: What KaramVT does about Arabic letters in the paths
+      - name: What Linguvate does about Arabic letters in the paths
         shell: pwsh
         run: |
-          # KaramVT never gives tesseract.exe such a path (src/karamvt/core/ascii_paths.py). Counted: what it relies
+          # Linguvate never gives tesseract.exe such a path (src/linguvate/core/ascii_paths.py). Counted: what it relies
           # on instead.
-          $portable = Join-Path $env:LOCALAPPDATA 'karamvt\tesseract'
+          $portable = Join-Path $env:LOCALAPPDATA 'linguvate\tesseract'
           $arabic = Join-Path $env:RUNNER_TEMP ([string]::Join('', [char[]](0x0623, 0x062D, 0x0645, 0x062F)))
           $plain = Join-Path $env:RUNNER_TEMP 'plain'
           New-Item -ItemType Directory -Force $arabic, $plain | Out-Null
@@ -538,11 +538,11 @@ jobs:
           }
 
           # The application itself: TEMP, the picture, the program and the language folder all have Arabic letters.
-          $packs = Join-Path $arabic 'karamvt\tessdata\fast'
+          $packs = Join-Path $arabic 'linguvate\tessdata\fast'
           New-Item -ItemType Directory -Force $packs | Out-Null
           Copy-Item (Join-Path $portable 'tessdata\eng.traineddata') $packs
           Copy-Item (Join-Path $portable 'tessdata\osd.traineddata') $packs
-          Copy-Item $portable (Join-Path $arabic 'karamvt\tesseract') -Recurse
+          Copy-Item $portable (Join-Path $arabic 'linguvate\tesseract') -Recurse
           New-Item -ItemType Directory -Force (Join-Path $arabic 'Temp') | Out-Null
           $env:ARABIC_FOLDER = $arabic
           $env:XDG_DATA_HOME = $arabic
@@ -551,8 +551,8 @@ jobs:
           @'
           import os, sys
           from PIL import Image, ImageDraw, ImageFont
-          from karamvt.core import ascii_paths, ocr, tessdata_manager
-          from karamvt.core.languages import language_for_code
+          from linguvate.core import ascii_paths, ocr, tessdata_manager
+          from linguvate.core.languages import language_for_code
 
           # The console of a Windows runner is cp1252: printing a path with Arabic letters would stop the script.
           sys.stdout.reconfigure(errors="backslashreplace")
@@ -572,7 +572,7 @@ jobs:
           image = Image.new("RGB", (1400, 160), "white")
           ImageDraw.Draw(image).text(
               (20, 40),
-              "Hello KaramVT, the quick brown fox 12345",
+              "Hello Linguvate, the quick brown fox 12345",
               fill="black",
               font=ImageFont.load_default(size=64),
           )
@@ -618,7 +618,7 @@ jobs:
           '@ | Set-Content ocr_arabic_smoke.py -Encoding utf8
           .venv\Scripts\python.exe ocr_arabic_smoke.py
           if ($LASTEXITCODE -ne 0) { $failed += 'the application reading a picture with Arabic letters in every path' }
-          if ($failed) { throw ("What KaramVT relies on does not work here: " + ($failed -join '; ')) }
+          if ($failed) { throw ("What Linguvate relies on does not work here: " + ($failed -join '; ')) }
       - name: Test suite with the real libraries installed
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         shell: pwsh
@@ -639,7 +639,7 @@ jobs:
               } else {
                   Remove-Item Env:GSK_RENDERER -ErrorAction SilentlyContinue
               }
-              $process = Start-Process -FilePath $python -ArgumentList '-m', 'karamvt.gui' -PassThru
+              $process = Start-Process -FilePath $python -ArgumentList '-m', 'linguvate.gui' -PassThru
               Start-Sleep -Seconds 20
               if ($process.HasExited) {
                   Write-Host "[$renderer] the application exited early with code $($process.ExitCode)"
@@ -664,10 +664,10 @@ jobs:
               }
               Start-Sleep -Seconds 3
           }
-          $log = Join-Path $env:LOCALAPPDATA 'karamvt\karamvt.log'
+          $log = Join-Path $env:LOCALAPPDATA 'linguvate\linguvate.log'
           if (Test-Path $log) {
-              Copy-Item $log screenshots\karamvt.log
-              Write-Host '--- karamvt.log'
+              Copy-Item $log screenshots\linguvate.log
+              Write-Host '--- linguvate.log'
               Get-Content $log
           }
           if ($failed) { exit 1 }

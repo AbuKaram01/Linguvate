@@ -13,9 +13,9 @@ from gui_support import (
     toast_text,
 )
 
-from karamvt.gui.application import APP_ID
-from karamvt.gui.model_downloads import RowState
-from karamvt.gui.welcome import WelcomeDialog, mark_welcome_done, should_show_welcome
+from linguvate.gui.application import APP_ID
+from linguvate.gui.model_downloads import RowState
+from linguvate.gui.welcome import WelcomeDialog, mark_welcome_done, should_show_welcome
 
 
 def install(key: str) -> None:
@@ -99,7 +99,8 @@ def test_the_guide_starts_on_the_welcome_page_with_only_a_next_button(env):
     dialog = open_welcome(env[0])
     assert not dialog._back.get_visible() and dialog._next.get_label() == "Next"
     page = labels_in(dialog._pages[0])
-    assert "Welcome to KaramVT" in page and "Videos and subtitles" in page and "Private by design" in page
+    assert "Welcome to Linguvate" in page and "Videos and subtitles" in page and "Private by design" in page
+    assert any("Every Course. Your Language." in text for text in page)
     assert dialog._carousel.get_n_pages() == 3
 
 
@@ -234,18 +235,18 @@ def test_the_welcome_page_shows_the_app_icon_when_it_is_installed_and_a_fallback
     theme = Gtk.IconTheme.get_for_display(Gdk.Display.get_default())
     assert theme.has_icon("video-x-generic-symbolic")
     shown = WelcomeDialog(app.downloads, app_icon="video-x-generic-symbolic")
-    missing = WelcomeDialog(app.downloads, app_icon="no-such-icon-karamvt")
+    missing = WelcomeDialog(app.downloads, app_icon="no-such-icon-linguvate")
     try:
         assert _first_status_page(shown).get_icon_name() == "video-x-generic-symbolic"
         assert _first_status_page(missing).get_icon_name() == "video-x-generic-symbolic"  # The fallback.
-        assert APP_ID == "io.github.AbuKaram01.KaramVT"
+        assert APP_ID == "io.github.AbuKaram01.Linguvate"
     finally:
         shown.detach()
         missing.detach()
 
 
 def test_every_icon_the_guide_uses_exists_in_the_standard_icon_theme(env):
-    from karamvt.gui.welcome import _FEATURES
+    from linguvate.gui.welcome import _FEATURES
 
     theme = Gtk.IconTheme.get_for_display(Gdk.Display.get_default())
     if not theme.has_icon("window-close-symbolic"):

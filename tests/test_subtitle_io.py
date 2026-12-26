@@ -7,8 +7,8 @@ import codecs
 
 import pytest
 
-from karamvt.core.models import Caption, OutputFormat
-from karamvt.core.subtitle_io import SubtitleFileHandler, decode_subtitle
+from linguvate.core.models import Caption, OutputFormat
+from linguvate.core.subtitle_io import SubtitleFileHandler, decode_subtitle
 
 ARABIC = "مرحبا بالعالم، كيف حالك اليوم؟ أنا بخير والحمد لله. هل تريد أن نذهب إلى السوق؟"
 SRT_TEXT = "1\n00:00:01,000 --> 00:00:03,000\nمرحبا بالعالم\n\n2\n00:00:04,000 --> 00:00:06,500\nكيف حالك اليوم؟\n\n"

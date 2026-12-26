@@ -1,12 +1,12 @@
 # SPDX-FileCopyrightText: 2026 AbuKaram01
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #
-# vcruntime-bundle.ps1 - the Visual C++ runtime DLLs that the libraries of KaramVT import and Windows does not have,
+# vcruntime-bundle.ps1 - the Visual C++ runtime DLLs that the libraries of Linguvate import and Windows does not have,
 # collected so that packaging\build-windows.ps1 can put them inside the installer.
 #
 # Why: a computer that never had the Visual C++ Redistributable has no msvcp140.dll, and without it ctranslate2
 # (faster-whisper), onnxruntime and llama.cpp do not load. The installer therefore carries its own copies and the
-# program loads them first (src\karamvt\winsupport.py). packaging\windows\dlls.py says which DLLs the installed program
+# program loads them first (src\linguvate\winsupport.py). packaging\windows\dlls.py says which DLLs the installed program
 # needs from the machine.
 #
 # Dot-sourced by packaging\build-windows.ps1; use:
@@ -159,7 +159,7 @@ function Write-VcRuntimeFolder([string]$Folder, [hashtable]$Files, [string]$Orig
     Set-Content -LiteralPath (Join-Path $Folder 'NOTICE.txt') -Encoding UTF8 -Value @(
         'These are the Microsoft Visual C++ runtime libraries (msvcp140*, concrt140, vcomp140), copied',
         'unchanged from the Redistributable files of Visual Studio on the machine that built this installer.',
-        'KaramVT carries them so that the libraries it uses (ctranslate2, onnxruntime, llama.cpp) load on a',
+        'Linguvate carries them so that the libraries it uses (ctranslate2, onnxruntime, llama.cpp) load on a',
         'computer that does not have the Visual C++ Redistributable. They remain Microsoft software and are',
         'redistributed under Microsoft''s terms for the Visual C++ Redistributable files; versions.txt says',
         'which ones these are.'

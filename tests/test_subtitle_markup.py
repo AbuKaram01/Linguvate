@@ -7,7 +7,7 @@ automatic captions (what yt-dlp downloads) are kept once."""
 
 import pytest
 
-from karamvt.core.subtitle_io import SubtitleFileHandler, clean_cue_text
+from linguvate.core.subtitle_io import SubtitleFileHandler, clean_cue_text
 
 YOUTUBE_AUTOMATIC = """WEBVTT
 Kind: captions

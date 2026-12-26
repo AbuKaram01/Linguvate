@@ -13,7 +13,7 @@ Only the latest release receives fixes.
 Do not open a public issue.
 
 1. Use **Security → Report a vulnerability** on the
-   [repository](https://github.com/AbuKaram01/KaramVT/security/advisories/new), or
+   [repository](https://github.com/AbuKaram01/Linguvate/security/advisories/new), or
 2. email **abukaram01@proton.me**.
 
 Include the version, operating system, reproduction steps and impact.
@@ -26,7 +26,7 @@ Include the version, operating system, reproduction steps and impact.
 
 ## Scope
 
-**In scope:** the application (`src/karamvt`), the install and packaging
+**In scope:** the application (`src/linguvate`), the install and packaging
 scripts (`scripts/`, `packaging/`) and the CI workflow.
 
 **Out of scope:**

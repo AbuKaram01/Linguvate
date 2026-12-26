@@ -15,10 +15,10 @@ import threading
 import pytest
 from gui_support import Adw, AppConfig, Gtk, downloader, env, pump, walk
 
-from karamvt.core import tessdata_manager
-from karamvt.core.languages import _ENTRIES
-from karamvt.core.ocr import PSM_OPTIONS
-from karamvt.gui.language_manager_dialog import LanguageManagerDialog
+from linguvate.core import tessdata_manager
+from linguvate.core.languages import _ENTRIES
+from linguvate.core.ocr import PSM_OPTIONS
+from linguvate.gui.language_manager_dialog import LanguageManagerDialog
 
 OSD = tessdata_manager.OSD_CODE
 PSM_WITH_OSD = next(psm for psm, _label, _description in PSM_OPTIONS if psm == 1)

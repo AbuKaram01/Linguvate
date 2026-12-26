@@ -16,10 +16,10 @@ from gui_support import (
     Adw, AppConfig, Gio, GLib, Gtk, capture_toasts, downloader, env, open_preferences, pump, walk, toast_text,
 )
 
-from karamvt.core.history import MIN_LIMIT
-from karamvt.core.llm_settings import LLM_PARAMS
-from karamvt.core.models import ProcessingDevice
-from karamvt.gui.preferences import PreferencesWindow
+from linguvate.core.history import MIN_LIMIT
+from linguvate.core.llm_settings import LLM_PARAMS
+from linguvate.core.models import ProcessingDevice
+from linguvate.gui.preferences import PreferencesWindow
 
 
 @pytest.fixture
@@ -356,7 +356,7 @@ def test_a_single_saved_translation_is_not_called_plural(prefs, env, dialogs):
 def test_the_unfinished_jobs_row_says_whether_there_is_anything_to_clear(prefs, env, tmp_path):
     assert prefs._resume_row.get_subtitle() == "Nothing saved — stopped jobs would appear here."
     assert not prefs._clear_progress_button.get_sensitive()
-    from karamvt.core.checkpoint import JobStore
+    from linguvate.core.checkpoint import JobStore
     store = JobStore()
     video = tmp_path / "talk.mp4"
     video.write_bytes(b"video")
@@ -373,7 +373,7 @@ def test_the_unfinished_jobs_row_says_whether_there_is_anything_to_clear(prefs, 
 
 def test_saved_progress_is_kept_while_a_video_job_is_running(prefs, env, monkeypatch, tmp_path):
     _app, window = env
-    from karamvt.core.checkpoint import JobStore
+    from linguvate.core.checkpoint import JobStore
     video = tmp_path / "talk.mp4"
     video.write_bytes(b"video")
     journal, _note = JobStore().open_journal(str(video), "ar", {"tgt": "ar"}, total=1, digest="d", sampling={})
@@ -389,7 +389,7 @@ def test_saved_progress_is_kept_while_a_video_job_is_running(prefs, env, monkeyp
 
 def test_the_ocr_settings_open_over_the_preferences(prefs, monkeypatch):
     opened = []
-    monkeypatch.setattr("karamvt.gui.preferences.present_ocr_settings", opened.append)
+    monkeypatch.setattr("linguvate.gui.preferences.present_ocr_settings", opened.append)
     button_in(prefs, label="Open").emit("clicked")
     assert opened == [prefs]
 
@@ -397,7 +397,7 @@ def test_the_ocr_settings_open_over_the_preferences(prefs, monkeypatch):
 def test_the_ocr_settings_do_not_open_while_a_text_job_is_running(prefs, env, monkeypatch):
     _app, window = env
     opened = []
-    monkeypatch.setattr("karamvt.gui.preferences.present_ocr_settings", opened.append)
+    monkeypatch.setattr("linguvate.gui.preferences.present_ocr_settings", opened.append)
     monkeypatch.setattr(type(window), "text_job_running", property(lambda _self: True))
     toasts = capture_toasts(prefs)
     button_in(prefs, label="Open").emit("clicked")
@@ -406,7 +406,7 @@ def test_the_ocr_settings_do_not_open_while_a_text_job_is_running(prefs, env, mo
 
 def test_without_a_window_behind_it_the_ocr_settings_open_and_saved_progress_clears(bare, monkeypatch):
     opened = []
-    monkeypatch.setattr("karamvt.gui.preferences.present_ocr_settings", opened.append)
+    monkeypatch.setattr("linguvate.gui.preferences.present_ocr_settings", opened.append)
     button_in(bare, label="Open").emit("clicked")
     button_in(bare, label="Clear").emit("clicked")
     assert opened == [bare]

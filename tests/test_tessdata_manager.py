@@ -9,7 +9,7 @@ import urllib.error
 
 import pytest
 
-from karamvt.core import tessdata_manager as manager
+from linguvate.core import tessdata_manager as manager
 
 ENOUGH = b"x" * manager._MIN_VALID_SIZE
 

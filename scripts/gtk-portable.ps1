@@ -50,7 +50,7 @@ function Test-GtkRuntime([string]$Folder) {
     (<application folder>\gtk, which the application finds by itself); the default folder, where one is downloaded
     when it is missing.
 .OUTPUTS
-    An object with Dir (the folder), Custom (the application has to be told about it, through KARAMVT_GTK_DIR) and
+    An object with Dir (the folder), Custom (the application has to be told about it, through LINGUVATE_GTK_DIR) and
     Bundled (it is the copy from inside the installer).
 #>
 function Resolve-GtkChoice([string]$Explicit, [string]$ProjectRoot, [string]$DefaultDir) {
@@ -68,7 +68,7 @@ function Resolve-GtkChoice([string]$Explicit, [string]$ProjectRoot, [string]$Def
 # --- Talking to GitHub -------------------------------------------------------------------------------------------
 
 function Get-GitHubHeaders {
-    $headers = @{ 'User-Agent' = 'karamvt-build' }
+    $headers = @{ 'User-Agent' = 'linguvate-build' }
     # A token lifts the API's rate limit.
     if ($env:GITHUB_TOKEN) { $headers['Authorization'] = "Bearer $($env:GITHUB_TOKEN)" }
     return $headers
@@ -84,7 +84,7 @@ function Resolve-GtkTag([string]$Tag) {
         $request = [Net.HttpWebRequest]::Create('https://github.com/wingtk/gvsbuild/releases/latest')
         $request.Method = 'HEAD'
         $request.AllowAutoRedirect = $false
-        $request.UserAgent = 'karamvt-build'
+        $request.UserAgent = 'linguvate-build'
         $response = $request.GetResponse()
         $location = [string]$response.Headers['Location']
         $response.Close()

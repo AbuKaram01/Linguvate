@@ -11,7 +11,7 @@ import tarfile
 import pytest
 from packaging_support import APP_ID, ROOT, make_executable, needs_bash
 
-import karamvt
+import linguvate
 
 
 FAKE_MAKEPKG = r"""#!/usr/bin/env bash
@@ -63,13 +63,13 @@ def built(tmp_path):
 @needs_bash
 def test_build_arch_makes_a_github_style_tarball_and_both_packages(built):
     project, log = built
-    version = karamvt.__version__
+    version = linguvate.__version__
     work = project / "packaging" / "work" / "arch"
 
-    names = tarfile.open(work / f"karamvt-{version}.tar.gz").getnames()
-    assert all(name.startswith(f"KaramVT-{version}") for name in names)  # One top-level folder.
-    assert f"KaramVT-{version}/packaging/arch/PKGBUILD" in names
-    assert f"KaramVT-{version}/src/karamvt/__init__.py" in names
+    names = tarfile.open(work / f"linguvate-{version}.tar.gz").getnames()
+    assert all(name.startswith(f"Linguvate-{version}") for name in names)  # One top-level folder.
+    assert f"Linguvate-{version}/packaging/arch/PKGBUILD" in names
+    assert f"Linguvate-{version}/src/linguvate/__init__.py" in names
     # The .git folder stays out of the tarball; files like .gitignore belong in it.
     assert not any(
         name.endswith("/.git") or "/.git/" in name or "__pycache__" in name or "/packaging/work" in name
@@ -78,32 +78,33 @@ def test_build_arch_makes_a_github_style_tarball_and_both_packages(built):
 
     dist = project / "packaging" / "dist"
     assert sorted(path.name for path in dist.iterdir()) == sorted([
-        f"karamvt-{version}-1-x86_64.pkg.tar.zst", f"karamvt-cuda-{version}-1-x86_64.pkg.tar.zst",
+        f"linguvate-{version}-1-x86_64.pkg.tar.zst", f"linguvate-cuda-{version}-1-x86_64.pkg.tar.zst",
     ])
     assert "--noconfirm" in log.read_text() and "--cleanbuild" in log.read_text()
 
 
 @needs_bash
-@pytest.mark.parametrize("name, variant", [("karamvt", "cpu"), ("karamvt-cuda", "cuda")])
+@pytest.mark.parametrize("name, variant", [("linguvate", "cpu"), ("linguvate-cuda", "cuda")])
 def test_each_arch_package_contains_the_app_launcher_desktop_files_hook_and_setup_script(built, name, variant):
     project, _log = built
     pkg = project / "packaging" / "work" / "arch" / "pkg" / name
 
-    assert (pkg / "opt/karamvt/variant").read_text() == variant + "\n"
-    assert (pkg / "opt/karamvt/src/pyproject.toml").is_file() and (pkg / "opt/karamvt/src/LICENSE").is_file()
-    assert (pkg / "opt/karamvt/src/src/karamvt/gui/application.py").is_file()
-    assert (pkg / "opt/karamvt/src/src/karamvt/services/downloads.py").is_file()
+    assert (pkg / "opt/linguvate/variant").read_text() == variant + "\n"
+    assert (pkg / "opt/linguvate/src/pyproject.toml").is_file() and (pkg / "opt/linguvate/src/LICENSE").is_file()
+    assert (pkg / "opt/linguvate/src/src/linguvate/gui/application.py").is_file()
+    assert (pkg / "opt/linguvate/src/src/linguvate/services/downloads.py").is_file()
     assert not list(pkg.rglob("__pycache__"))
 
-    launcher = pkg / "usr/bin/karamvt-gui"
-    assert launcher.stat().st_mode & 0o111 and "/opt/karamvt/venv/bin/python3 -m karamvt.gui" in launcher.read_text()
-    setup = pkg / "usr/lib/karamvt/setup-venv"
+    launcher = pkg / "usr/bin/linguvate-gui"
+    assert launcher.stat().st_mode & 0o111
+    assert "/opt/linguvate/venv/bin/python3 -m linguvate.gui" in launcher.read_text()
+    setup = pkg / "usr/lib/linguvate/setup-venv"
     assert setup.stat().st_mode & 0o111 and setup.read_text().startswith("#!/bin/sh")
-    assert (pkg / "usr/share/libalpm/hooks/karamvt-python.hook").is_file()
+    assert (pkg / "usr/share/libalpm/hooks/linguvate-python.hook").is_file()
     assert (pkg / f"usr/share/applications/{APP_ID}.desktop").is_file()
     assert (pkg / f"usr/share/icons/hicolor/scalable/apps/{APP_ID}.svg").is_file()
     assert (pkg / f"usr/share/licenses/{name}/LICENSE").is_file()
-    assert not (pkg / "opt/karamvt/src/tests").exists() and not (pkg / "opt/karamvt/src/.git").exists()
+    assert not (pkg / "opt/linguvate/src/tests").exists() and not (pkg / "opt/linguvate/src/.git").exists()
 
 
 @needs_bash
@@ -112,9 +113,9 @@ def test_build_arch_refuses_a_pkgbuild_whose_version_differs_from_the_package(tm
         pytest.skip("makepkg, and so build-arch.sh, refuses to run as root")
     project = tmp_path / "project"
     (project / "packaging" / "arch").mkdir(parents=True)
-    (project / "src" / "karamvt").mkdir(parents=True)
+    (project / "src" / "linguvate").mkdir(parents=True)
     shutil.copy(ROOT / "packaging" / "build-arch.sh", project / "packaging")
-    (project / "src" / "karamvt" / "__init__.py").write_text('__version__ = "9.9.9"\n')
+    (project / "src" / "linguvate" / "__init__.py").write_text('__version__ = "9.9.9"\n')
     (project / "packaging" / "arch" / "PKGBUILD").write_text("pkgver=0.1.0\n")
     result = subprocess.run(["bash", str(project / "packaging" / "build-arch.sh")], capture_output=True, text=True)
     assert result.returncode != 0 and "Version mismatch" in result.stderr

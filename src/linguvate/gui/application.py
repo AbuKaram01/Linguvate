@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 AbuKaram01
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
-"""The Adw.Application of KaramVT and the ``main`` entry point of the graphical interface.
+"""The Adw.Application of Linguvate and the ``main`` entry point of the graphical interface.
 
 The application owns the state that outlives a single window (model downloads, saved window state, translation
 history) and the actions of the main menu, so that every window and dialog reaches them in the same way.
@@ -12,7 +12,7 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
-from .. import APP_ID, __version__, winsupport
+from .. import APP_ID, PRODUCT_NAME, TAGLINE, __version__, winsupport
 
 try:
     import gi
@@ -31,12 +31,12 @@ from ..services import DownloadManager, use_model
 from .dispatch import run_on_main_thread
 from .window import MainWindow
 
-WEBSITE = "https://github.com/AbuKaram01/KaramVT"
+WEBSITE = "https://github.com/AbuKaram01/Linguvate"
 _PACKAGE_DIR = Path(__file__).resolve().parent
 
 
-class KaramVTApplication(Adw.Application):
-    """The KaramVT application: creates the main window and owns what is shared between windows.
+class LinguvateApplication(Adw.Application):
+    """The Linguvate application: creates the main window and owns what is shared between windows.
 
     Attributes:
         downloads: Manager of the model downloads.
@@ -146,13 +146,13 @@ class KaramVTApplication(Adw.Application):
 
     def _on_about_action(self, *_args) -> None:
         about = Adw.AboutDialog(
-            application_name="KaramVT",
+            application_name=PRODUCT_NAME,
             application_icon=APP_ID,
             version=__version__,
             developer_name="AbuKaram01",
             developers=["AbuKaram01"],
             copyright="© 2026 AbuKaram01",
-            comments="Translate video subtitles and text, and extract text from images — fully offline.",
+            comments=f"{TAGLINE}\n\nTranslate video subtitles and text, and extract text from images — fully offline.",
             website=WEBSITE,
             issue_url=f"{WEBSITE}/issues",
             license_type=Gtk.License.AGPL_3_0,
@@ -206,7 +206,7 @@ class KaramVTApplication(Adw.Application):
 
 def main() -> int:
     """Run the application and return its exit status."""
-    app = KaramVTApplication()
+    app = LinguvateApplication()
     return app.run(sys.argv)
 
 

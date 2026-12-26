@@ -12,8 +12,8 @@ from pathlib import Path
 
 import pytest
 
-from karamvt.core import ocr
-from karamvt.core.ocr import EngineStatus, check_engine, engine_install_command
+from linguvate.core import ocr
+from linguvate.core.ocr import EngineStatus, check_engine, engine_install_command
 
 ROOT = Path(__file__).resolve().parent.parent
 

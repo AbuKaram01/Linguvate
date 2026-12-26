@@ -14,8 +14,8 @@ import os
 import pytest
 from gui_support import AppConfig, Gio, Gtk, MainWindow, downloader, env, pump
 
-from karamvt.core.ui_state import StateStore, TextState, UiState, VideoState, WindowState
-from karamvt.gui.widgets import start_in
+from linguvate.core.ui_state import StateStore, TextState, UiState, VideoState, WindowState
+from linguvate.gui.widgets import start_in
 
 
 def reopen(app, window) -> MainWindow:
@@ -266,7 +266,7 @@ def test_the_text_is_not_kept_when_the_history_is_turned_off(env):
 
 
 def test_text_that_is_too_long_for_the_box_is_cut_when_restored(env):
-    from karamvt.core.text_translation import MAX_INPUT_CHARS
+    from linguvate.core.text_translation import MAX_INPUT_CHARS
 
     app, window = env
     write_state(app, UiState(text=TextState(input_text="x" * (MAX_INPUT_CHARS + 300))))

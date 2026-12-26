@@ -3,7 +3,7 @@
 ;
 ; Inno Setup script for the Windows installer. Build it with packaging\build-windows.ps1.
 ;
-; The installer ships KaramVT's own files, a portable Tesseract, the GTK 4 + libadwaita runtime, Python's installer
+; The installer ships Linguvate's own files, a portable Tesseract, the GTK 4 + libadwaita runtime, Python's installer
 ; and the Python libraries (a "wheelhouse") when packaging\build-windows.ps1 prepared them. After copying them it runs
 ; scripts\install-windows.ps1, which installs Python (when it is missing), creates the Python environment and installs
 ; the libraries from the wheelhouse, and downloads only what the installer does not carry. The Whisper and translation
@@ -13,25 +13,26 @@
 #ifndef AppVersion
   #define AppVersion "0.1.0"
 #endif
-#define AppName "KaramVT"
-#define AppId "io.github.AbuKaram01.KaramVT"
+#define AppName "Linguvate"
+#define AppId "io.github.AbuKaram01.Linguvate"
 
 [Setup]
 AppId={{C3A1F6B2-8D47-4E19-A5C0-6E2B9D4F7A18}
 AppName={#AppName}
 AppVersion={#AppVersion}
 AppPublisher=AbuKaram01
-AppPublisherURL=https://github.com/AbuKaram01/KaramVT
+AppPublisherURL=https://github.com/AbuKaram01/Linguvate
+AppComments=Every Course. Your Language.
 DefaultDirName={localappdata}\Programs\{#AppName}
 DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 LicenseFile=..\..\LICENSE
-SetupIconFile=..\..\data\windows\karamvt.ico
-UninstallDisplayIcon={app}\data\windows\karamvt.ico
+SetupIconFile=..\..\data\windows\linguvate.ico
+UninstallDisplayIcon={app}\data\windows\linguvate.ico
 OutputDir=..\dist
-OutputBaseFilename=karamvt-{#AppVersion}-windows-setup
+OutputBaseFilename=linguvate-{#AppVersion}-windows-setup
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
@@ -86,7 +87,7 @@ Source: "{#WheelFolder}\*"; DestDir: "{app}\wheelhouse"; Flags: recursesubdirs i
 
 ; The Visual C++ runtime DLLs (msvcp140.dll ...) that packaging\build-windows.ps1 collected: the libraries that need them
 ; do not load on a computer that lacks the Visual C++ Redistributable. The application loads these before anything
-; else (src\karamvt\winsupport.py).
+; else (src\linguvate\winsupport.py).
 #define VcRuntimeFolder SourcePath + "\..\vcruntime"
 #if DirExists(VcRuntimeFolder)
 Source: "{#VcRuntimeFolder}\*"; DestDir: "{app}\vcruntime"; Flags: recursesubdirs ignoreversion
@@ -108,8 +109,8 @@ Type: filesandordirs; Name: "{app}\vcruntime"
 #endif
 
 [Icons]
-Name: "{autoprograms}\{#AppName}"; Filename: "{app}\.venv\Scripts\pythonw.exe"; Parameters: "-m karamvt.gui"; WorkingDir: "{app}"; IconFilename: "{app}\data\windows\karamvt.ico"
-Name: "{autodesktop}\{#AppName}"; Filename: "{app}\.venv\Scripts\pythonw.exe"; Parameters: "-m karamvt.gui"; WorkingDir: "{app}"; IconFilename: "{app}\data\windows\karamvt.ico"; Tasks: desktopicon
+Name: "{autoprograms}\{#AppName}"; Filename: "{app}\.venv\Scripts\pythonw.exe"; Parameters: "-m linguvate.gui"; WorkingDir: "{app}"; IconFilename: "{app}\data\windows\linguvate.ico"
+Name: "{autodesktop}\{#AppName}"; Filename: "{app}\.venv\Scripts\pythonw.exe"; Parameters: "-m linguvate.gui"; WorkingDir: "{app}"; IconFilename: "{app}\data\windows\linguvate.ico"; Tasks: desktopicon
 
 [Registry]
 ; The application registers its notification identity here at run time; this makes the uninstaller remove it.
@@ -124,8 +125,8 @@ Type: filesandordirs; Name: "{app}\python"
 Type: filesandordirs; Name: "{app}\wheelhouse"
 Type: filesandordirs; Name: "{app}\vcruntime"
 ; The GTK runtime an older installer downloaded. Books, models, the index and conversations are never removed.
-Type: filesandordirs; Name: "{localappdata}\karamvt\gtk"
-Type: filesandordirs; Name: "{localappdata}\karamvt\tesseract"
+Type: filesandordirs; Name: "{localappdata}\linguvate\gtk"
+Type: filesandordirs; Name: "{localappdata}\linguvate\tesseract"
 
 [Code]
 procedure CurStepChanged(CurStep: TSetupStep);
@@ -135,7 +136,7 @@ var
 begin
   if CurStep <> ssPostInstall then
     Exit;
-  Parameters := '-NoProfile -ExecutionPolicy Bypass -File "' + ExpandConstant('{app}\scripts\install-windows.ps1') + '" -NoShortcut -LogFile "' + ExpandConstant('{localappdata}\karamvt\install.log') + '"';
+  Parameters := '-NoProfile -ExecutionPolicy Bypass -File "' + ExpandConstant('{app}\scripts\install-windows.ps1') + '" -NoShortcut -LogFile "' + ExpandConstant('{localappdata}\linguvate\install.log') + '"';
   if WizardIsTaskSelected('cuda') then
     Parameters := Parameters + ' -Cuda';
 #if DirExists(GtkFolder) && DirExists(PythonFolder) && DirExists(WheelFolder)
@@ -146,8 +147,8 @@ begin
   WizardForm.StatusLabel.Caption := 'Setting up GTK, Python and the dependencies (about a gigabyte is downloaded)...';
 #endif
   if (not Exec('powershell.exe', Parameters, ExpandConstant('{app}'), SW_SHOW, ewWaitUntilTerminated, ResultCode)) or (ResultCode <> 0) then
-    MsgBox('KaramVT was copied, but its components could not be set up.' + #13#10 + #13#10 +
-           'What went wrong is written in ' + ExpandConstant('{localappdata}\karamvt\install.log') + #13#10 + #13#10 +
+    MsgBox('Linguvate was copied, but its components could not be set up.' + #13#10 + #13#10 +
+           'What went wrong is written in ' + ExpandConstant('{localappdata}\linguvate\install.log') + #13#10 + #13#10 +
            'Check your internet connection and run this again from a PowerShell window:' + #13#10 +
            'powershell -ExecutionPolicy Bypass -File "' + ExpandConstant('{app}\scripts\install-windows.ps1') + '"',
            mbError, MB_OK);

@@ -2,12 +2,12 @@
 # SPDX-FileCopyrightText: 2026 AbuKaram01
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #
-# Installs a KaramVT package (.deb or .rpm) the way a user would, on a machine that has nothing of KaramVT, and
+# Installs a Linguvate package (.deb or .rpm) the way a user would, on a machine that has nothing of Linguvate, and
 # checks that what was installed works. It must run as root, on a throw-away machine: it installs and removes
 # packages.
 #
-#   packaging/check-installed.sh deb packaging/dist/karamvt_<version>_amd64.deb
-#   packaging/check-installed.sh rpm packaging/dist/karamvt-<version>-1.x86_64.rpm
+#   packaging/check-installed.sh deb packaging/dist/linguvate_<version>_amd64.deb
+#   packaging/check-installed.sh rpm packaging/dist/linguvate-<version>-1.x86_64.rpm
 #
 # CI runs it in a container of each distribution that the project claims to support (see
 # .github/workflows/ci.yml). What it checks, in this order:
@@ -23,7 +23,7 @@
 #   7. removing the package removes everything it installed.
 # Only the first failure is reported: the exit code is 1 and the line that starts with "FAIL" says what went wrong.
 #
-# KARAMVT_CHECK_ALLOW_NO_SPEECH=1 lets the check pass on a distribution where the speech libraries (faster-whisper and
+# LINGUVATE_CHECK_ALLOW_NO_SPEECH=1 lets the check pass on a distribution where the speech libraries (faster-whisper and
 # av) cannot be installed (a Python newer than what they have been built for): that is said on a line that starts with
 # "WARN", and they are not looked for afterwards. The program has to start and open its window all the same, and every
 # other library is still required. The install script installs the libraries one at a time when they cannot all be
@@ -33,8 +33,8 @@ set -euo pipefail
 
 FORMAT="${1:-}"
 PACKAGE="${2:-}"
-APP_ID="io.github.AbuKaram01.KaramVT"
-ALLOW_NO_SPEECH="${KARAMVT_CHECK_ALLOW_NO_SPEECH:-0}"
+APP_ID="io.github.AbuKaram01.Linguvate"
+ALLOW_NO_SPEECH="${LINGUVATE_CHECK_ALLOW_NO_SPEECH:-0}"
 SPEECH_MISSING=0
 SCRATCH="$(mktemp -d)"
 LOG="$SCRATCH/log.txt"
@@ -59,7 +59,7 @@ PACKAGE="$(realpath "$PACKAGE")"
 
 # A name for the report, and the name the package manager knows the package by.
 PRETTY="$(. /etc/os-release && printf '%s' "${PRETTY_NAME:-unknown}")"
-PACKAGE_NAME="$(basename "$PACKAGE" | sed -E 's/^(karamvt(-cuda)?)[_-].*/\1/')"
+PACKAGE_NAME="$(basename "$PACKAGE" | sed -E 's/^(linguvate(-cuda)?)[_-].*/\1/')"
 info "Checking $(basename "$PACKAGE") on $PRETTY"
 
 # ---- The package manager of this distribution ----
@@ -95,7 +95,7 @@ check_setup_messages() {
     if grep -q "the program itself could not be installed" "$1"; then
         fail "the install script could not install the program (see the log above)"
     fi
-    # One line for each library that could not be installed: "KaramVT: could not set up <requirement>".
+    # One line for each library that could not be installed: "Linguvate: could not set up <requirement>".
     local others="" speech=""
     local name
     while IFS= read -r name; do
@@ -105,7 +105,7 @@ check_setup_messages() {
             *) others="$others $name" ;;
         esac
     # (dnf puts ">>> " in front of what the install script of an rpm says.)
-    done < <(sed -n 's/^\(>>> \)\{0,1\}KaramVT: could not set up \([A-Za-z0-9_.-]*\).*/\2/p' "$1" | tr 'A-Z' 'a-z')
+    done < <(sed -n 's/^\(>>> \)\{0,1\}Linguvate: could not set up \([A-Za-z0-9_.-]*\).*/\2/p' "$1" | tr 'A-Z' 'a-z')
     if [ -n "$others" ]; then
         fail "the install script could not set up$others (see the log above)"
     fi
@@ -143,18 +143,18 @@ check_setup_messages "$LOG"
 ok "the package installed, with the dependencies of this distribution, and set up its environment"
 
 # ---- 2. The files ----
-for path in /usr/bin/karamvt-gui /usr/lib/karamvt/setup-venv \
+for path in /usr/bin/linguvate-gui /usr/lib/linguvate/setup-venv \
             "/usr/share/applications/$APP_ID.desktop" "/usr/share/icons/hicolor/scalable/apps/$APP_ID.svg" \
-            /opt/karamvt/variant /opt/karamvt/src/pyproject.toml /opt/karamvt/src/src/karamvt/gui/window.py; do
+            /opt/linguvate/variant /opt/linguvate/src/pyproject.toml /opt/linguvate/src/src/linguvate/gui/window.py; do
     [ -e "$path" ] || fail "the package did not install $path"
 done
-[ -x /usr/bin/karamvt-gui ] || fail "/usr/bin/karamvt-gui is not executable"
+[ -x /usr/bin/linguvate-gui ] || fail "/usr/bin/linguvate-gui is not executable"
 ok "the program, the launcher, the menu entry and the icon are in place"
 
 # ---- 3. The private Python environment ----
 check_environment() {
-    [ -x /opt/karamvt/venv/bin/python3 ] || fail "there is no private Python environment in /opt/karamvt/venv"
-    CHECK_SPEECH=$((1 - SPEECH_MISSING)) /opt/karamvt/venv/bin/python3 - > "$LOG" 2>&1 <<'PYTHON' \
+    [ -x /opt/linguvate/venv/bin/python3 ] || fail "there is no private Python environment in /opt/linguvate/venv"
+    CHECK_SPEECH=$((1 - SPEECH_MISSING)) /opt/linguvate/venv/bin/python3 - > "$LOG" 2>&1 <<'PYTHON' \
         || fail "a library the program needs cannot be imported" "$LOG"
 import importlib
 import os
@@ -167,7 +167,7 @@ from gi.repository import Adw, Gtk
 
 print("GTK %d.%d, libadwaita %d.%d" % (Gtk.get_major_version(), Gtk.get_minor_version(),
                                        Adw.get_major_version(), Adw.get_minor_version()))
-names = ["PIL.Image", "pytesseract", "langdetect", "llama_cpp", "karamvt.gui.application"]
+names = ["PIL.Image", "pytesseract", "langdetect", "llama_cpp", "linguvate.gui.application"]
 if os.environ["CHECK_SPEECH"] == "1":
     names += ["faster_whisper", "av"]
 for name in names:
@@ -195,7 +195,7 @@ export GSK_RENDERER=cairo LIBGL_ALWAYS_SOFTWARE=1
 
 # The real launcher, as the menu entry runs it. Still alive when the timeout stops it (exit code 124) is a pass.
 set +e
-xvfb-run -a timeout 15 karamvt-gui > "$LOG" 2>&1
+xvfb-run -a timeout 15 linguvate-gui > "$LOG" 2>&1
 code=$?
 set -e
 [ "$code" -eq 124 ] || fail "the program stopped by itself (exit code $code) instead of staying up for 15 seconds" "$LOG"
@@ -213,8 +213,8 @@ gi.require_version("Adw", "1")
 from gi.repository import Adw, GLib
 
 Adw.init()
-from karamvt.gui.application import KaramVTApplication
-from karamvt.gui.window import MainWindow
+from linguvate.gui.application import LinguvateApplication
+from linguvate.gui.window import MainWindow
 
 
 def pump(seconds):
@@ -224,7 +224,7 @@ def pump(seconds):
         time.sleep(0.01)
 
 
-application = KaramVTApplication()
+application = LinguvateApplication()
 assert application.register(None), "the application could not register"
 window = MainWindow(application=application)
 window.present()
@@ -236,7 +236,7 @@ for tab in ("video", "text"):
     print("opened the %s tab" % tab)
 print("the main window and both of its tabs are there")
 PYTHON
-xvfb-run -a /opt/karamvt/venv/bin/python3 "$SCRATCH/window.py" > "$LOG" 2>&1 \
+xvfb-run -a /opt/linguvate/venv/bin/python3 "$SCRATCH/window.py" > "$LOG" 2>&1 \
     || fail "the main window or one of its tabs could not be opened" "$LOG"
 sed 's/^/    /' "$LOG"
 ok "the main window opens, with both of its tabs"
@@ -261,7 +261,7 @@ if ! remove_package > "$LOG" 2>&1; then
 fi
 cat "$LOG"
 echo "::endgroup::"
-for path in /opt/karamvt /usr/bin/karamvt-gui /usr/lib/karamvt "/usr/share/applications/$APP_ID.desktop"; do
+for path in /opt/linguvate /usr/bin/linguvate-gui /usr/lib/linguvate "/usr/share/applications/$APP_ID.desktop"; do
     [ ! -e "$path" ] || fail "removing the package left $path behind"
 done
 ok "removing the package removed everything it installed"

@@ -214,7 +214,7 @@ def test_the_build_script_asks_for_the_runtime_and_can_be_told_to_insist_on_it()
 
 
 def test_the_installer_carries_the_runtime_and_replaces_it_whole_on_an_upgrade_and_removes_it():
-    iss = (ROOT / "packaging" / "windows" / "karamvt.iss").read_text(encoding="utf-8")
+    iss = (ROOT / "packaging" / "windows" / "linguvate.iss").read_text(encoding="utf-8")
     assert '#define VcRuntimeFolder SourcePath + "\\..\\vcruntime"' in iss
     assert 'Source: "{#VcRuntimeFolder}\\*"; DestDir: "{app}\\vcruntime"; Flags: recursesubdirs ignoreversion' in iss
     assert iss.split("[InstallDelete]")[1].split("[Icons]")[0].count('Name: "{app}\\vcruntime"') == 1
@@ -224,4 +224,4 @@ def test_the_installer_carries_the_runtime_and_replaces_it_whole_on_an_upgrade_a
 
 def test_the_script_is_not_copied_to_the_users_machine():
     # Build time only.
-    assert "vcruntime-bundle.ps1" not in (ROOT / "packaging" / "windows" / "karamvt.iss").read_text(encoding="utf-8")
+    assert "vcruntime-bundle.ps1" not in (ROOT / "packaging" / "windows" / "linguvate.iss").read_text(encoding="utf-8")

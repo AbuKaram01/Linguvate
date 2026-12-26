@@ -10,7 +10,7 @@ below as a plugin.
 
 import pytest
 
-from karamvt import config, winsupport
+from linguvate import config, winsupport
 
 # Provides the fixtures `pipelines`, `fakes` and `text_translation` to the tests of the code that drives the models.
 pytest_plugins = ["model_stand_ins"]
@@ -30,7 +30,7 @@ def private_user_folders(tmp_path, monkeypatch):
     """Redirect the user's data and state folders (translation history, saved window state) to a temporary one."""
     monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path / "xdg-data"))
     monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path / "xdg-state"))
-    # The Windows install script unpacks a real tesseract.exe into %LOCALAPPDATA%\karamvt, and the program looks there
+    # The Windows install script unpacks a real tesseract.exe into %LOCALAPPDATA%\linguvate, and the program looks there
     # regardless of XDG_DATA_HOME (paths.installed_data_dir). Redirect it too, so that a machine where the installer
     # ran never lets a test find that copy.
     monkeypatch.setenv("LOCALAPPDATA", str(tmp_path / "local-appdata"))
@@ -42,7 +42,7 @@ def model_libraries_installed(monkeypatch):
 
     The tests of what happens when one is missing say otherwise (see test_engines.py).
     """
-    from karamvt.core import engines
+    from linguvate.core import engines
 
     monkeypatch.setattr(engines, "is_installed", lambda module: True)
 

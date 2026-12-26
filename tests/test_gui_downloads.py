@@ -36,7 +36,7 @@ def test_turbo_and_the_q4_k_xl_translation_models_are_marked_recommended(env):
 
 def test_the_download_folder_row_shows_the_default_folder(env, tmp_path):
     prefs = open_preferences(*env)
-    assert prefs._folder_row.get_text() == str(tmp_path / "data" / "karamvt" / "models")
+    assert prefs._folder_row.get_text() == str(tmp_path / "data" / "linguvate" / "models")
 
 
 def test_the_download_menu_can_be_opened_from_the_app_action(env):
@@ -93,7 +93,7 @@ def test_a_finished_download_is_selected_saved_and_shown_in_the_path_field(env, 
     downloader.release.set()
     assert pump(2.0, until=lambda: rows["whisper.large-v3"].state is RowState.IN_USE)
 
-    expected = str(tmp_path / "data" / "karamvt" / "models" / "faster-whisper-large-v3")
+    expected = str(tmp_path / "data" / "linguvate" / "models" / "faster-whisper-large-v3")
     assert AppConfig.load().whisper_model_path == expected
     assert prefs._whisper_row.get_text() == expected
     assert rows["whisper.large-v3-turbo"].state is RowState.DOWNLOAD
@@ -136,7 +136,7 @@ def test_closing_and_reopening_preferences_shows_the_download_that_is_still_runn
 
 
 def test_a_model_on_disk_but_not_selected_offers_use_and_use_selects_it(env, tmp_path):
-    models = tmp_path / "data" / "karamvt" / "models"
+    models = tmp_path / "data" / "linguvate" / "models"
     for option in (option_by_key("llm.e2b.q4_k_xl"), option_by_key("llm.e2b.q6_k_xl")):
         target = option.local_path(models)
         target.parent.mkdir(parents=True, exist_ok=True)
@@ -186,7 +186,7 @@ def test_typing_the_default_folder_back_saves_it_as_the_default(env, tmp_path):
     prefs = open_preferences(*env)
     prefs._folder_row.set_text(str(tmp_path / "somewhere"))
     prefs._folder_row.emit("apply")
-    prefs._folder_row.set_text(str(tmp_path / "data" / "karamvt" / "models"))
+    prefs._folder_row.set_text(str(tmp_path / "data" / "linguvate" / "models"))
     prefs._folder_row.emit("apply")
     assert AppConfig.load().models_dir == ""
 

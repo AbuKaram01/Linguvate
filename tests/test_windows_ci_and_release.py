@@ -26,8 +26,8 @@ def test_a_wheel_mismatch_says_which_python_the_wheels_are_for():
 def test_the_installer_keeps_a_log_of_the_install_script_and_points_to_it():
     install = (ROOT / "scripts" / "install-windows.ps1").read_text(encoding="utf-8")
     assert "[string]$LogFile" in install and "Start-Transcript" in install
-    iss = (WINDOWS / "karamvt.iss").read_text(encoding="utf-8")
-    assert "-LogFile" in iss and "karamvt\\install.log" in iss
+    iss = (WINDOWS / "linguvate.iss").read_text(encoding="utf-8")
+    assert "-LogFile" in iss and "linguvate\\install.log" in iss
     # Passed to the script, named in the error.
     assert iss.count("install.log") >= 2
 
@@ -42,11 +42,11 @@ def test_the_manual_installer_job_cannot_hang_and_shows_the_logs():
 
 
 def test_arabic_letters_in_the_paths_are_checked_in_the_full_install_job_without_a_red_report():
-    """Tesseract's own limit is only reported (green); what KaramVT does about it is counted."""
+    """Tesseract's own limit is only reported (green); what Linguvate does about it is counted."""
     ci = (ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
     job = ci.split("windows-full-install:")[1]
     report = job.split("- name: Tesseract on its own, with Arabic letters in each path")[1].split("- name:")[0]
-    counted = job.split("- name: What KaramVT does about Arabic letters in the paths")[1].split("- name:")[0]
+    counted = job.split("- name: What Linguvate does about Arabic letters in the paths")[1].split("- name:")[0]
     # A report, so never red.
     assert "throw" not in report and "continue-on-error" not in report
     # An empty output is not an error.
@@ -61,7 +61,7 @@ def test_arabic_letters_in_the_paths_are_checked_in_the_full_install_job_without
 
 
 def test_ocr_reaches_pytesseract_only_through_the_helpers_that_know_about_ascii_paths():
-    ocr_text = (ROOT / "src" / "karamvt" / "core" / "ocr.py").read_text(encoding="utf-8")
+    ocr_text = (ROOT / "src" / "linguvate" / "core" / "ocr.py").read_text(encoding="utf-8")
     assert ocr_text.count("pytesseract_module.image_to_") == 3  # One in each of _image_to_string/_data/_osd.
     assert "pytesseract.image_to_" not in ocr_text.replace("pytesseract_module.image_to_", "")
 
@@ -77,10 +77,10 @@ def test_a_failing_native_command_is_never_the_exit_code_of_a_step_that_otherwis
     job = ci.split("windows-full-install:")[1]
     for name in (
         "Tesseract on its own, with Arabic letters in each path",
-        "What KaramVT does about Arabic letters in the paths",
+        "What Linguvate does about Arabic letters in the paths",
     ):
         step = job.split(f"- name: {name}")[1].split("- name:")[0]
         assert "$global:LASTEXITCODE = 0" in step.split("function Run-Case")[1].split("return $text")[0]
     # The console of a runner is cp1252: the script that prints Arabic paths must not stop on them.
-    smoke = job.split("What KaramVT does about Arabic letters in the paths")[1].split("- name:")[0]
+    smoke = job.split("What Linguvate does about Arabic letters in the paths")[1].split("- name:")[0]
     assert 'sys.stdout.reconfigure(errors="backslashreplace")' in smoke

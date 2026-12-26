@@ -11,9 +11,9 @@ import sys
 
 import pytest
 
-from karamvt.core import history as history_module
-from karamvt.core import paths
-from karamvt.core.history import HistoryEntry, HistoryStore, SCHEMA_VERSION, search_fold
+from linguvate.core import history as history_module
+from linguvate.core import paths
+from linguvate.core.history import HistoryEntry, HistoryStore, SCHEMA_VERSION, search_fold
 
 
 @pytest.fixture
@@ -31,8 +31,8 @@ def add(store, source="Hello", translated="Hola", *, to="Spanish", frm="English"
 
 def test_the_database_lives_in_the_xdg_data_folder(monkeypatch, tmp_path):
     monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path / "xdg"))
-    assert paths.data_dir() == tmp_path / "xdg" / "karamvt"
-    assert HistoryStore().path == tmp_path / "xdg" / "karamvt" / "history.db"
+    assert paths.data_dir() == tmp_path / "xdg" / "linguvate"
+    assert HistoryStore().path == tmp_path / "xdg" / "linguvate" / "history.db"
 
 
 def test_nothing_is_created_until_something_is_added(store):

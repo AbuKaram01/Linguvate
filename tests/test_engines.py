@@ -9,9 +9,9 @@ from pathlib import Path
 
 import pytest
 
-from karamvt.core import engines
-from karamvt.core.llm_loader import load_llm
-from karamvt.core.transcription import load_whisper_model
+from linguvate.core import engines
+from linguvate.core.llm_loader import load_llm
+from linguvate.core.transcription import load_whisper_model
 
 SOURCES = Path(__file__).resolve().parent.parent / "src"
 # The real function: conftest replaces it in every test with one that says that everything is installed.
@@ -43,7 +43,7 @@ def test_the_message_names_the_library_and_says_how_to_set_it_up(monkeypatch):
     transcription = engines.problem_with(engines.TRANSCRIPTION)
     translation = engines.problem_with(engines.TRANSLATION)
     assert "faster-whisper" in transcription and "llama-cpp-python" in translation
-    assert all("sudo /usr/lib/karamvt/setup-venv" in text and "reinstall KaramVT" in text
+    assert all("sudo /usr/lib/linguvate/setup-venv" in text and "reinstall Linguvate" in text
                for text in (transcription, translation))
 
 
@@ -82,8 +82,8 @@ def test_the_modules_of_the_program_import_without_the_model_libraries():
         f"sys.path.insert(0, {str(SOURCES)!r})\n"
         "import gi\n"
         "gi.require_version('Gtk', '4.0'); gi.require_version('Adw', '1')\n"
-        "import karamvt.core.pipelines, karamvt.core.translation, karamvt.core.text_translation\n"
-        "import karamvt.gui.application, karamvt.gui.window\n"
+        "import linguvate.core.pipelines, linguvate.core.translation, linguvate.core.text_translation\n"
+        "import linguvate.gui.application, linguvate.gui.window\n"
         "print('imported')\n"
     )
     done = subprocess.run([sys.executable, "-c", program], capture_output=True, text=True)

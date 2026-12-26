@@ -9,9 +9,9 @@
 
 from gui_support import Adw, Gtk, downloader, env, toast_action, toast_text, walk
 
-from karamvt.gui.widgets import combo_row, make_toast, show_full_choices
+from linguvate.gui.widgets import combo_row, make_toast, show_full_choices
 
-LONG = "Whisper model directory not found: /home/karam/.local/share/karamvt/models/faster-whisper-large-v3-turbo"
+LONG = "Whisper model directory not found: /home/karam/.local/share/linguvate/models/faster-whisper-large-v3-turbo"
 
 
 def test_a_short_message_is_an_ordinary_toast(env):

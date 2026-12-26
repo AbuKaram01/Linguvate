@@ -10,8 +10,8 @@ import sys
 
 import pytest
 
-from karamvt.core import paths
-from karamvt.core.ui_state import (
+from linguvate.core import paths
+from linguvate.core.ui_state import (
     MAX_TEXT_CHARS, MAX_WINDOW_SIZE, MIN_WINDOW_HEIGHT, MIN_WINDOW_WIDTH, STATE_VERSION, StateStore,
     TextState, UiState, VideoState, WindowState,
 )
@@ -41,8 +41,8 @@ def a_busy_state() -> UiState:
 
 def test_the_file_lives_in_the_xdg_state_folder(monkeypatch, tmp_path):
     monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path / "xdg"))
-    assert paths.state_dir() == tmp_path / "xdg" / "karamvt"
-    assert StateStore().path == tmp_path / "xdg" / "karamvt" / "state.json"
+    assert paths.state_dir() == tmp_path / "xdg" / "linguvate"
+    assert StateStore().path == tmp_path / "xdg" / "linguvate" / "state.json"
 
 
 def test_without_xdg_state_home_it_is_under_the_home_folder(monkeypatch, tmp_path):
@@ -50,7 +50,7 @@ def test_without_xdg_state_home_it_is_under_the_home_folder(monkeypatch, tmp_pat
     monkeypatch.setattr(paths, "is_windows", lambda: False)  # The Linux rule, also when this runs on Windows.
     monkeypatch.setenv("HOME", str(tmp_path))
     monkeypatch.setenv("USERPROFILE", str(tmp_path))
-    assert paths.state_dir() == tmp_path / ".local" / "state" / "karamvt"
+    assert paths.state_dir() == tmp_path / ".local" / "state" / "linguvate"
 
 
 # --- The round trip ---

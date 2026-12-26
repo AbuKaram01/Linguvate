@@ -5,7 +5,7 @@
 
 Every public function is a harmless no-op on other systems, and nothing here imports GTK, so the
 module can be imported (and tested) anywhere. ``prepare_runtime`` must run *before* ``import gi``;
-``karamvt.gui`` calls it from its package initializer, which is the first thing any entry point
+``linguvate.gui`` calls it from its package initializer, which is the first thing any entry point
 imports.
 """
 
@@ -18,11 +18,11 @@ import sys
 from pathlib import Path
 from xml.sax.saxutils import escape
 
-from . import APP_ID
+from . import APP_ID, PRODUCT_NAME
 from .core.paths import data_dir, is_windows, log_file
 
-GTK_DIR_ENV = "KARAMVT_GTK_DIR"
-_ICON_NAME = "karamvt.ico"
+GTK_DIR_ENV = "LINGUVATE_GTK_DIR"
+_ICON_NAME = "linguvate.ico"
 _CREATE_NO_WINDOW = 0x08000000
 
 
@@ -107,7 +107,7 @@ def configure_vcruntime(folder: Path) -> list[str]:
     ctranslate2, onnxruntime and llama.cpp import ``msvcp140.dll``, which only a computer that has the Visual C++
     Redistributable has; the installer carries copies. They are loaded here, before any of those libraries is
     imported: a library loaded later finds a DLL of that name already in the process and uses it, so the copy that
-    came with KaramVT is the one that runs, on a computer with or without the Redistributable (and one with an older
+    came with Linguvate is the one that runs, on a computer with or without the Redistributable (and one with an older
     Redistributable cannot give a library a runtime that is too old for it).
 
     The folder is also made known for DLLs that are looked up later and for programs started from here. Python's
@@ -186,9 +186,9 @@ def prepare_runtime() -> None:
 def report_missing_toolkit(error: BaseException) -> None:
     """Tell the user that GTK could not be loaded; a window-less launch has nowhere else to say it."""
     text = (
-        "KaramVT could not load GTK 4 and libadwaita.\n\n"
+        "Linguvate could not load GTK 4 and libadwaita.\n\n"
         f"{error}\n\n"
-        "Run scripts\\install-windows.ps1 to install them, or set the KARAMVT_GTK_DIR environment "
+        "Run scripts\\install-windows.ps1 to install them, or set the LINGUVATE_GTK_DIR environment "
         "variable to a GTK 4 runtime folder (see the Windows section of the README)."
     )
     print(text, file=sys.stderr)
@@ -196,7 +196,7 @@ def report_missing_toolkit(error: BaseException) -> None:
         try:
             import ctypes
 
-            ctypes.windll.user32.MessageBoxW(None, text, "KaramVT", 0x10)       # type: ignore[attr-defined]
+            ctypes.windll.user32.MessageBoxW(None, text, "Linguvate", 0x10)       # type: ignore[attr-defined]
         except Exception:
             pass
 
@@ -300,7 +300,7 @@ def powershell_command(script: str) -> list[str]:
     ]
 
 
-def register_toast_app(display_name: str = "KaramVT") -> None:
+def register_toast_app(display_name: str = PRODUCT_NAME) -> None:
     """Register the application's identity so toasts carry its name and icon (per user, no admin)."""
     import winreg  # Windows only.
 

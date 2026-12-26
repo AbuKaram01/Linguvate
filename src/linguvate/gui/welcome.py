@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 AbuKaram01
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
-"""The first-run welcome guide: what KaramVT does, then getting the models it needs.
+"""The first-run welcome guide: what Linguvate does, then getting the models it needs.
 
 The guide has three pages::
 
@@ -9,7 +9,7 @@ The guide has three pages::
     2. Models         the same download rows as Preferences, with progress and stop
     3. Finish         what is ready and what is still missing
 
-It opens by itself the first time KaramVT starts without models, and from the main menu ("Welcome Guide") whenever
+It opens by itself the first time Linguvate starts without models, and from the main menu ("Welcome Guide") whenever
 the user wants it again. Downloads belong to the application's ``DownloadManager``, so pressing Close while a model
 downloads does not interrupt it.
 """
@@ -22,6 +22,7 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, Gdk, Gtk
 
+from .. import TAGLINE
 from ..config import AppConfig
 from ..services import DownloadEvent, DownloadManager
 from .model_downloads import ModelRows
@@ -141,8 +142,8 @@ class WelcomeDialog(ModelRows, Adw.Dialog):
             row.add_prefix(Gtk.Image(icon_name=icon_name, icon_size=Gtk.IconSize.LARGE))
             features.add(row)
         page = Adw.StatusPage(
-            icon_name=icon, title="Welcome to KaramVT",
-            description="Translate videos, subtitles, text and images on your own computer.",
+            icon_name=icon, title="Welcome to Linguvate",
+            description=f"{TAGLINE}\nTranslate videos, subtitles, text and images on your own computer.",
             child=features,
         )
         return _scrolled(page)
@@ -152,7 +153,7 @@ class WelcomeDialog(ModelRows, Adw.Dialog):
         box.append(Gtk.Label(label="Download the models", css_classes=["title-1"], wrap=True))
         box.append(Gtk.Label(
             label=(
-                "KaramVT needs two models: one to listen and one to translate. "
+                "Linguvate needs two models: one to listen and one to translate. "
                 "They are downloaded once from Hugging Face and then work offline."
             ),
             wrap=True, justify=Gtk.Justification.CENTER, css_classes=["dim-label"],
@@ -219,7 +220,7 @@ class WelcomeDialog(ModelRows, Adw.Dialog):
         missing = [name for name, ready in (("a speech recognition model", config.whisper_ready),
                                              ("a translation model", config.llm_ready)) if not ready]
         text = (
-            f"KaramVT still needs {' and '.join(missing)}. Get {'it' if len(missing) == 1 else 'them'} "
+            f"Linguvate still needs {' and '.join(missing)}. Get {'it' if len(missing) == 1 else 'them'} "
             "any time in Preferences, under Download Models."
         )
         if self._downloads.active:

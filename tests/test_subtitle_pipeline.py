@@ -8,9 +8,9 @@ The whole job runs with the models replaced by stand-ins: nothing here loads Whi
 
 import pytest
 
-from karamvt.config import AppConfig
-from karamvt.core.languages import LANGUAGES
-from karamvt.core.models import OutputFormat
+from linguvate.config import AppConfig
+from linguvate.core.languages import LANGUAGES
+from linguvate.core.models import OutputFormat
 
 ARABIC_SRT = "1\n00:00:01,000 --> 00:00:03,000\nمرحبا بالعالم\n\n2\n00:00:04,000 --> 00:00:06,500\nكيف حالك اليوم؟\n\n"
 

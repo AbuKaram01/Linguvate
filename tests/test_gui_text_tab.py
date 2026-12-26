@@ -17,15 +17,15 @@ from types import SimpleNamespace
 import pytest
 from gui_support import Gio, GLib, Gtk, downloader, env, pump, ready_models, walk
 
-from karamvt.config import AppConfig
-from karamvt.core import engines
-from karamvt.core.cancel import OperationCancelled
-from karamvt.core.languages import LANGUAGES
-from karamvt.core.llm_settings import sampling_from_config
-from karamvt.core.ocr import OcrResult, tess_vars_from_config
-from karamvt.core.text_translation import MAX_INPUT_CHARS
-from karamvt.gui.formatting import short_error
-from karamvt.gui.tabs import text_tab
+from linguvate.config import AppConfig
+from linguvate.core import engines
+from linguvate.core.cancel import OperationCancelled
+from linguvate.core.languages import LANGUAGES
+from linguvate.core.llm_settings import sampling_from_config
+from linguvate.core.ocr import OcrResult, tess_vars_from_config
+from linguvate.core.text_translation import MAX_INPUT_CHARS
+from linguvate.gui.formatting import short_error
+from linguvate.gui.tabs import text_tab
 
 SPANISH = LANGUAGES["es"]
 

@@ -1,12 +1,14 @@
-# KaramVT
+# Linguvate
 
-*Karam Video Translator*
+*Every Course. Your Language.*
 
-An offline desktop app that turns video into subtitles, translates them,
-and translates text, including text read from images. Speech recognition,
-translation and OCR all run on your computer.
+Linguvate breaks language barriers so that learners can understand and
+learn from educational courses and content, whatever the original
+language. It is an offline desktop app that turns video into subtitles,
+translates them, and translates text, including text read from images.
+Speech recognition, translation and OCR all run on your computer.
 
-## Why KaramVT?
+## Why Linguvate?
 
 * **Fully offline:** No cloud service, account or telemetry. The only
   network use is downloading models.
@@ -58,42 +60,42 @@ three quality tiers: `fast`, `standard`, `best`.
 ### Pre-built packages (recommended)
 
 Download the latest release for your system from the
-[Releases](https://github.com/AbuKaram01/KaramVT/releases) page.
+[Releases](https://github.com/AbuKaram01/Linguvate/releases) page.
 
 **Debian / Ubuntu**
 ```sh
-sudo apt install ./karamvt_0.1.0_amd64.deb
+sudo apt install ./linguvate_0.1.0_amd64.deb
 ```
 
 **Fedora / RHEL**
 ```sh
-sudo dnf install ./karamvt-0.1.0-1.x86_64.rpm
+sudo dnf install ./linguvate-0.1.0-1.x86_64.rpm
 ```
 
 **Arch Linux**
 ```sh
-packaging/build-arch.sh && sudo pacman -U packaging/dist/karamvt-0.1.0-1-x86_64.pkg.tar.*
+packaging/build-arch.sh && sudo pacman -U packaging/dist/linguvate-0.1.0-1-x86_64.pkg.tar.*
 ```
 
 **Windows 10 / 11 (64-bit)**
 
-Run `karamvt-0.1.0-windows-setup.exe`. It installs per user, needs no
+Run `linguvate-0.1.0-windows-setup.exe`. It installs per user, needs no
 administrator rights, and carries GTK 4, Tesseract and the Python
 libraries.
 
 > **Note:** Linux packages ship no Python libraries. On install, a private
-> environment is created in `/opt/karamvt/venv` and the libraries are
+> environment is created in `/opt/linguvate/venv` and the libraries are
 > installed from PyPI. This needs internet access and a C++ toolchain
 > (`llama-cpp-python` is compiled). If it fails, fix the cause and run
-> `sudo /usr/lib/karamvt/setup-venv`.
+> `sudo /usr/lib/linguvate/setup-venv`.
 
-For NVIDIA GPUs, install the `karamvt-cuda` variant of the same package.
+For NVIDIA GPUs, install the `linguvate-cuda` variant of the same package.
 
 ### Install from source
 
 ```sh
-git clone https://github.com/AbuKaram01/KaramVT.git
-cd KaramVT
+git clone https://github.com/AbuKaram01/Linguvate.git
+cd Linguvate
 ./scripts/install-debian.sh          # Debian / Ubuntu
 ./scripts/install-arch.sh [--cuda]   # Arch and derivatives
 ```
@@ -107,7 +109,7 @@ Requires Python 3.10+, GTK 4 and libadwaita 1.5+ (Linux).
 ## Usage
 
 ```sh
-karamvt-gui
+linguvate-gui
 ```
 
 1. **Download models:** the welcome guide on first launch, or

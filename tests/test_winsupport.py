@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 
-from karamvt import winsupport
+from linguvate import winsupport
 
 ARABIC = "اكتملت الإجابة: «ما هو الحاسوب؟»"
 
@@ -56,14 +56,14 @@ def test_the_first_valid_candidate_is_used(monkeypatch, windows):
 
 
 def test_the_installer_location_is_among_the_candidates(windows):
-    assert windows / "data" / "karamvt" / "gtk" in winsupport.gtk_candidates()
+    assert windows / "data" / "linguvate" / "gtk" in winsupport.gtk_candidates()
 
 
 def test_the_runtime_inside_the_installer_is_found_before_a_downloaded_one(monkeypatch, windows):
     # The installer puts it in <application folder>\gtk, beside the .venv, and nothing has to tell the application.
     monkeypatch.setattr(sys, "prefix", str(windows / "app" / ".venv"))
     candidates = winsupport.gtk_candidates()
-    assert candidates.index(windows / "app" / "gtk") < candidates.index(windows / "data" / "karamvt" / "gtk")
+    assert candidates.index(windows / "app" / "gtk") < candidates.index(windows / "data" / "linguvate" / "gtk")
 
 
 def test_an_explicit_folder_still_wins_over_the_runtime_inside_the_installer(monkeypatch, windows):
@@ -249,7 +249,7 @@ def test_a_process_without_a_console_gets_streams_and_a_log_file(monkeypatch, wi
         print("hello")  # Would raise without a stdout.
         print(ARABIC, file=sys.stderr)
         sys.stderr.flush()
-        log = windows / "data" / "karamvt" / "karamvt.log"
+        log = windows / "data" / "linguvate" / "linguvate.log"
         assert ARABIC in log.read_text(encoding="utf-8")
     finally:
         sys.stdout.close()
@@ -321,7 +321,7 @@ def test_a_toast_that_cannot_be_shown_reports_failure_instead_of_raising(monkeyp
 
 def test_the_windows_icon_ships_with_the_sources():
     icon = winsupport.icon_file()
-    assert icon is not None and icon.name == "karamvt.ico"
+    assert icon is not None and icon.name == "linguvate.ico"
     assert icon.read_bytes()[:4] == b"\x00\x00\x01\x00"  # An ICO header with at least one image.
 
 

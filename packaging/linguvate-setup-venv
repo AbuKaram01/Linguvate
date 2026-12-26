@@ -2,12 +2,12 @@
 # SPDX-FileCopyrightText: 2026 AbuKaram01
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #
-# Creates (or rebuilds) KaramVT's private Python environment in /opt/karamvt/venv
+# Creates (or rebuilds) Linguvate's private Python environment in /opt/linguvate/venv
 # and installs the app into it. Shared by the .deb, the .rpm and the Arch package:
 # run by their install scripts (and, on Arch, by the pacman hook after a Python
 # upgrade); safe to run by hand:
 #
-#     sudo /usr/lib/karamvt/setup-venv
+#     sudo /usr/lib/linguvate/setup-venv
 #
 #   (no argument)           create the environment if it is missing, and (re)install the app
 #   --if-python-changed     do nothing unless the system Python's minor version (3.13 -> 3.14)
@@ -16,11 +16,11 @@
 # Needs internet access and a C++ toolchain: llama-cpp-python has no prebuilt wheel.
 # It exits with an error when the environment could not be set up, and says why above that
 # (the installers turn that into a warning: the package files are already in place).
-# KARAMVT_APP_DIR / KARAMVT_PYTHON exist only so this can be tested away from /opt.
+# LINGUVATE_APP_DIR / LINGUVATE_PYTHON exist only so this can be tested away from /opt.
 set -eu
 
-APP_DIR="${KARAMVT_APP_DIR:-/opt/karamvt}"
-PYTHON="${KARAMVT_PYTHON:-python3}"
+APP_DIR="${LINGUVATE_APP_DIR:-/opt/linguvate}"
+PYTHON="${LINGUVATE_PYTHON:-python3}"
 VENV_DIR="$APP_DIR/venv"
 
 system_version="$("$PYTHON" -c 'import sys; print("%d.%d" % sys.version_info[:2])')"
@@ -32,7 +32,7 @@ fi
 if [ "${1:-}" = "--if-python-changed" ]; then
     [ -d "$VENV_DIR" ] || exit 0
     [ "$venv_version" = "$system_version" ] && exit 0
-    echo ":: KaramVT: the system Python changed (${venv_version:-unknown} -> $system_version); rebuilding its environment."
+    echo ":: Linguvate: the system Python changed (${venv_version:-unknown} -> $system_version); rebuilding its environment."
 fi
 
 # An environment made by a different Python can't be reused (its packages live in a
@@ -43,7 +43,7 @@ fi
 
 variant="$(cat "$APP_DIR/variant" 2>/dev/null || echo cpu)"
 
-echo ":: KaramVT: setting up its Python environment (needs internet access and a C++ toolchain;"
+echo ":: Linguvate: setting up its Python environment (needs internet access and a C++ toolchain;"
 echo "   the first time can take several minutes - llama-cpp-python is compiled from source)."
 [ -d "$VENV_DIR" ] || "$PYTHON" -m venv --system-site-packages "$VENV_DIR"
 "$VENV_DIR/bin/pip" install --upgrade pip --quiet
@@ -75,27 +75,27 @@ else
     # has no build for a very new Python, say) would leave the program without the rest of them too. The program
     # starts without a model library and says what is missing when a job needs it, so what can be installed is kept:
     # the program first, then its libraries one at a time, each said on its own line if it could not be installed.
-    echo ":: KaramVT: not everything could be installed at once; installing it one library at a time."
+    echo ":: Linguvate: not everything could be installed at once; installing it one library at a time."
     if ! "$VENV_DIR/bin/pip" install --quiet --no-deps "$APP_DIR/src"; then
         clear_build_leftovers
-        echo "KaramVT: the program itself could not be installed." >&2
+        echo "Linguvate: the program itself could not be installed." >&2
         exit 1
     fi
     clear_build_leftovers
-    requirements="$("$VENV_DIR/bin/python3" -c 'from importlib.metadata import requires; print("\n".join(requires("karamvt") or []))')"
+    requirements="$("$VENV_DIR/bin/python3" -c 'from importlib.metadata import requires; print("\n".join(requires("linguvate") or []))')"
     failed=""
     while IFS= read -r requirement; do
         [ -n "$requirement" ] || continue
         if ! "$VENV_DIR/bin/pip" install --quiet "$requirement"; then
-            echo "KaramVT: could not set up $requirement" >&2
+            echo "Linguvate: could not set up $requirement" >&2
             failed=1
         fi
     done <<REQUIREMENTS
 $requirements
 REQUIREMENTS
     if [ -n "$failed" ]; then
-        echo "KaramVT: not all of its libraries could be set up (the lines above say which). The rest works." >&2
+        echo "Linguvate: not all of its libraries could be set up (the lines above say which). The rest works." >&2
         exit 1
     fi
 fi
-echo ":: KaramVT is ready. Find it in your applications menu, or run: karamvt-gui"
+echo ":: Linguvate is ready. Find it in your applications menu, or run: linguvate-gui"

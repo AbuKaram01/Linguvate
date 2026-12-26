@@ -15,7 +15,7 @@ import sys
 from pathlib import Path
 from typing import Optional
 
-APP_NAME = "karamvt"
+APP_NAME = "linguvate"
 
 
 def is_windows() -> bool:
@@ -50,7 +50,7 @@ def data_dir() -> Path:
 
 
 def installed_data_dir() -> Optional[Path]:
-    r"""Return ``%LOCALAPPDATA%\karamvt``, where scripts/install-windows.ps1 unpacks what it installs for KaramVT.
+    r"""Return ``%LOCALAPPDATA%\linguvate``, where scripts/install-windows.ps1 unpacks what it installs for Linguvate.
 
     That is the portable Tesseract. The script uses this folder whatever ``XDG_DATA_HOME`` says, so it can differ
     from :func:`data_dir`.
@@ -79,4 +79,4 @@ def default_models_dir() -> Path:
 
 def log_file() -> Path:
     """Return the log file used when the process has no console (a Windows GUI launch)."""
-    return data_dir() / "karamvt.log"
+    return data_dir() / "linguvate.log"

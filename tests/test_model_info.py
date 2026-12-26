@@ -10,9 +10,9 @@
 import pytest
 from gui_support import Gtk, downloader, env, open_preferences, rows_of, walk
 
-from karamvt.core.catalog import LLMS, WHISPERS, all_options
-from karamvt.gui.formatting import size_label
-from karamvt.gui.model_downloads import ModelRow, info_button, model_info
+from linguvate.core.catalog import LLMS, WHISPERS, all_options
+from linguvate.gui.formatting import size_label
+from linguvate.gui.model_downloads import ModelRow, info_button, model_info
 
 EVERY_OPTION = [pytest.param(option, id=option.key) for option in all_options()]
 

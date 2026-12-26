@@ -5,7 +5,7 @@
 #
 #   * The python.org installer of the Python that the GTK runtime's wheels are for, so that winget and the internet
 #     are not needed to get Python.
-#   * A "wheelhouse": every Python library KaramVT needs, built or downloaded once at build time, so that PyPI, the
+#   * A "wheelhouse": every Python library Linguvate needs, built or downloaded once at build time, so that PyPI, the
 #     llama-cpp-python wheel index and a C++ compiler are not needed when the application is installed.
 #
 # Dot-source this file to use its functions:
@@ -23,7 +23,7 @@
 # Why Python itself is not unpacked into the installer
 #   A virtual environment cannot be moved (it records the absolute path of the Python it was made from). The installer
 #   therefore installs Python on the user's machine and the install script makes the environment there. Python's
-#   installer is run per user (no administrator rights) and its result is left in place when KaramVT is removed,
+#   installer is run per user (no administrator rights) and its result is left in place when Linguvate is removed,
 #   because other programs may use it.
 #
 # Trust in the Python installer

@@ -14,13 +14,13 @@ from types import SimpleNamespace
 import pytest
 from gui_support import Adw, Gio, GLib, Gtk, downloader, env, pump, ready_models, walk
 
-from karamvt.config import AppConfig
-from karamvt.core import engines
-from karamvt.core.cancel import OperationCancelled
-from karamvt.core.checkpoint import JobStore, ResumeReport, UnitStatus
-from karamvt.core.languages import language_for_code
-from karamvt.core.models import OutputFormat
-from karamvt.gui.tabs import video_tab
+from linguvate.config import AppConfig
+from linguvate.core import engines
+from linguvate.core.cancel import OperationCancelled
+from linguvate.core.checkpoint import JobStore, ResumeReport, UnitStatus
+from linguvate.core.languages import language_for_code
+from linguvate.core.models import OutputFormat
+from linguvate.gui.tabs import video_tab
 
 HINT = "A video, a subtitle file (.srt / .vtt) or a folder with several of them. You can also drop one here."
 SAME_FOLDER = "Same folder as each input file"

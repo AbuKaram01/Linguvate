@@ -264,7 +264,7 @@ def run_tesseract(
         ProgramNotFound: The executable does not exist.
         TesseractFailed: Tesseract exited with an error or produced no output file.
     """
-    with tempfile.TemporaryDirectory(prefix="karamvt-ocr-") as work_dir:
+    with tempfile.TemporaryDirectory(prefix="linguvate-ocr-") as work_dir:
         _save_picture(image, os.path.join(work_dir, _INPUT_NAME))
         junctions: list[str] = []
         try:

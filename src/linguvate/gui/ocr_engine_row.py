@@ -3,7 +3,7 @@
 
 """A row that says whether Tesseract, the program behind "Import from image", is installed.
 
-Tesseract is a system program, not a model, so KaramVT cannot download it the way it downloads
+Tesseract is a system program, not a model, so Linguvate cannot download it the way it downloads
 language data. What it can do is tell the user plainly whether it is there, and when it is not,
 show the install command for their distribution and copy it with one click. "Check Again" then
 re-reads the system, so nothing needs restarting after the install.

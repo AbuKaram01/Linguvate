@@ -17,7 +17,7 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, Gio, GLib, Gtk
 
-from .. import winsupport
+from .. import PRODUCT_NAME, winsupport
 from ..config import AppConfig, is_model_problem
 from ..core.downloads import NotEnoughSpaceError
 from ..core.history import HistoryEntry
@@ -81,7 +81,7 @@ class MainWindow(Adw.ApplicationWindow):
         self.connect("destroy", self._on_destroy)
 
     def _set_up_window(self, saved: WindowState) -> None:
-        self.set_title("KaramVT")
+        self.set_title(PRODUCT_NAME)
         # GTK 4 has no window icon API on Windows; this sets it there once the window is mapped (no-op elsewhere).
         self.connect("map", lambda *_: winsupport.apply_icon_to_own_windows())
         self.set_default_size(saved.width, saved.height)
@@ -91,7 +91,7 @@ class MainWindow(Adw.ApplicationWindow):
     def _build_toolbar_view(self) -> Adw.ToolbarView:
         toolbar_view = Adw.ToolbarView()
         self._add_tabs()
-        switcher_title = Adw.ViewSwitcherTitle(stack=self._view_stack, title="KaramVT")
+        switcher_title = Adw.ViewSwitcherTitle(stack=self._view_stack, title=PRODUCT_NAME)
         toolbar_view.add_top_bar(self._build_header(switcher_title))
 
         # A second bar with the tab switcher, shown only when the window is narrow enough that the switcher does not
@@ -277,7 +277,7 @@ class MainWindow(Adw.ApplicationWindow):
         self.get_application().send_notification(notification_id, notification)
 
     def _app_is_in_front(self) -> bool:
-        """Return whether the user is in KaramVT: this window or Preferences (a window of its own) has the focus."""
+        """Return whether the user is in Linguvate: this window or Preferences (a window of its own) has the focus."""
         preferences = getattr(self.get_application(), "preferences_window", None)
         return self.is_active() or (preferences is not None and preferences.is_active())
 

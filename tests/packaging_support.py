@@ -20,7 +20,7 @@ ROOT = Path(__file__).resolve().parent.parent
 PACKAGING = ROOT / "packaging"
 ARCH = PACKAGING / "arch"
 
-APP_ID = "io.github.AbuKaram01.KaramVT"
+APP_ID = "io.github.AbuKaram01.Linguvate"
 
 # The shell scripts and their stubs are POSIX-only (":"-separated PATH, /bin/sh), so they are skipped on Windows.
 needs_bash = pytest.mark.skipif(

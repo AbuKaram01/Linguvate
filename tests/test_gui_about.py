@@ -9,6 +9,8 @@
 
 from gui_support import Adw, Gtk, downloader, env, pump
 
+import linguvate
+
 
 def test_the_about_dialog_has_every_field_the_other_programs_fill_in(env):
     app, window = env
@@ -18,11 +20,17 @@ def test_the_about_dialog_has_every_field_the_other_programs_fill_in(env):
 
     about = window.get_visible_dialog()
     assert isinstance(about, Adw.AboutDialog)
-    assert about.get_application_name() == "KaramVT"
+    assert about.get_application_name() == linguvate.PRODUCT_NAME == "Linguvate"
+    assert about.get_comments().startswith(linguvate.TAGLINE)
     assert about.get_developer_name() == "AbuKaram01"
     assert list(about.get_developers()) == ["AbuKaram01"]
     assert about.get_copyright() == "© 2026 AbuKaram01"
-    assert about.get_website() == "https://github.com/AbuKaram01/KaramVT"
-    assert about.get_issue_url() == "https://github.com/AbuKaram01/KaramVT/issues"
+    assert about.get_website() == "https://github.com/AbuKaram01/Linguvate"
+    assert about.get_issue_url() == "https://github.com/AbuKaram01/Linguvate/issues"
     assert about.get_license_type() == Gtk.License.AGPL_3_0
-    assert about.get_comments()
+
+
+def test_the_main_window_is_titled_with_the_product_name(env):
+    app, window = env
+
+    assert window.get_title() == linguvate.PRODUCT_NAME

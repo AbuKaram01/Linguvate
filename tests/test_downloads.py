@@ -11,9 +11,9 @@ from urllib.parse import unquote
 
 import pytest
 
-from karamvt.core import downloads
-from karamvt.core.catalog import ModelKind, ModelOption, RemoteFile
-from karamvt.core.downloads import (
+from linguvate.core import downloads
+from linguvate.core.catalog import ModelKind, ModelOption, RemoteFile
+from linguvate.core.downloads import (
     DownloadCancelled,
     DownloadError,
     NotEnoughSpaceError,

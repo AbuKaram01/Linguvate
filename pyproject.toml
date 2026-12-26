@@ -3,7 +3,7 @@ requires = ["setuptools>=77", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "KaramVT"
+name = "Linguvate"
 version = "0.1.0"
 description = "Generate and translate video subtitles, translate text, and extract text from images, fully offline, using local Whisper and LLM models."
 authors = [{ name = "AbuKaram01" }]
@@ -31,7 +31,7 @@ dependencies = [
 ]
 
 [project.scripts]
-karamvt-gui = "karamvt.gui.application:main"
+linguvate-gui = "linguvate.gui.application:main"
 
 [project.optional-dependencies]
 dev = ["pytest", "ruff"]
@@ -60,6 +60,6 @@ convention = "google"
 
 [tool.ruff.lint.per-file-ignores]
 # GTK has to be told which version to load before gi.repository is imported, so these imports cannot come first.
-"src/karamvt/gui/**" = ["E402"]
+"src/linguvate/gui/**" = ["E402"]
 # A test describes itself by its name; docstrings are optional there.
 "tests/**" = ["D"]

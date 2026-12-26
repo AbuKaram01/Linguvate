@@ -1,19 +1,19 @@
 # SPDX-FileCopyrightText: 2026 AbuKaram01
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #
-# install-windows.ps1 - one-command installer for KaramVT on Windows 10/11 (64-bit), run from a checkout as your
+# install-windows.ps1 - one-command installer for Linguvate on Windows 10/11 (64-bit), run from a checkout as your
 # normal user. Everything goes into your own profile: no administrator rights are needed.
 
 <#
 .SYNOPSIS
-    Installs KaramVT and everything it needs on Windows 10/11 (64-bit).
+    Installs Linguvate and everything it needs on Windows 10/11 (64-bit).
 .DESCRIPTION
     Sets up, in this order:
       1. The GTK 4 + libadwaita runtime: the copy inside the installer, else the prebuilt gvsbuild release, unless
          -GtkDir points at your own.
-      2. Python itself when it is missing: the python.org installer inside the KaramVT installer, else winget.
+      2. Python itself when it is missing: the python.org installer inside the Linguvate installer, else winget.
       3. A Python virtual environment in .venv that matches the PyGObject wheel shipped with that runtime.
-      4. faster-whisper, llama-cpp-python and the other Python dependencies: the wheels inside the KaramVT installer,
+      4. faster-whisper, llama-cpp-python and the other Python dependencies: the wheels inside the Linguvate installer,
          else downloaded.
       5. Tesseract OCR (for the Text tab's "from image" input), through winget.
       6. A Start menu entry.
@@ -82,10 +82,10 @@ if ($LogFile) {
 }
 try { [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12 } catch { }
 
-$AppId         = 'io.github.AbuKaram01.KaramVT'
+$AppId         = 'io.github.AbuKaram01.Linguvate'
 $MinPython     = [version]'3.10'
 $ProjectRoot   = Split-Path -Parent $PSScriptRoot
-$DataRoot      = Join-Path $env:LOCALAPPDATA 'karamvt'
+$DataRoot      = Join-Path $env:LOCALAPPDATA 'linguvate'
 $DefaultGtk    = Join-Path $DataRoot 'gtk'
 $Venv          = Join-Path $ProjectRoot '.venv'
 $CpuLlamaIndex = 'https://abetlen.github.io/llama-cpp-python/whl/cpu'
@@ -106,7 +106,7 @@ function Run-Quietly([string]$Exe, [string[]]$Arguments) {
     } catch { return $null } finally { $ErrorActionPreference = $saved }
 }
 
-if (-not [Environment]::Is64BitOperatingSystem) { Fail 'KaramVT needs 64-bit Windows.' }
+if (-not [Environment]::Is64BitOperatingSystem) { Fail 'Linguvate needs 64-bit Windows.' }
 if (-not (Test-Path (Join-Path $ProjectRoot 'pyproject.toml'))) {
     Fail "pyproject.toml not found in $ProjectRoot. Run this script from a checkout."
 }
@@ -187,16 +187,16 @@ function Find-Python([string]$Version) {
     return $null
 }
 
-# The python.org installer that came inside the KaramVT installer (<application folder>\python) comes first: it needs no
+# The python.org installer that came inside the Linguvate installer (<application folder>\python) comes first: it needs no
 # internet and no winget. Without it, or when it does not finish, winget installs Python.
 function Install-Python([string]$Version) {
     $bundled = Find-PythonInstaller (Join-Path $ProjectRoot 'python') $Version
     if ($bundled) {
-        Info "Installing Python $Version from the installer that came with KaramVT (nothing is downloaded)..."
+        Info "Installing Python $Version from the installer that came with Linguvate (nothing is downloaded)..."
         New-Item -ItemType Directory -Force -Path $DataRoot | Out-Null
         $pythonLog = Join-Path $DataRoot 'python-install.log'
         if (Install-PythonFromInstaller $bundled $pythonLog) { return }
-        Warn "The Python installer that came with KaramVT did not finish (its log is $pythonLog)."
+        Warn "The Python installer that came with Linguvate did not finish (its log is $pythonLog)."
     }
     if (-not (Get-Command winget -ErrorAction SilentlyContinue)) {
         Fail ("Python $Version is needed and winget is not available. Install Python $Version from " +
@@ -227,7 +227,7 @@ if ($versions.Count -eq 0) {
         Where-Object { $_ } |
         Sort-Object -Unique |
         ForEach-Object { "$($_.Major).$($_.Minor)" })
-    $wanted = if ($PythonVersion) { "Python $PythonVersion" } else { "Python $MinPython or newer, which KaramVT needs" }
+    $wanted = if ($PythonVersion) { "Python $PythonVersion" } else { "Python $MinPython or newer, which Linguvate needs" }
     Fail ("The PyGObject wheels in $wheelDir are for Python $($available -join ', '), not for $wanted.`n" +
           "They come from a gvsbuild release; use one whose wheels are for the Python you want (-GtkTag), " +
           "or pass -GtkDir.")
@@ -278,7 +278,7 @@ function Try-Pip([string[]]$Arguments) {
     return ($LASTEXITCODE -eq 0)
 }
 
-# The Python libraries inside the KaramVT installer, when they are for this Python: nothing is downloaded for them.
+# The Python libraries inside the Linguvate installer, when they are for this Python: nothing is downloaded for them.
 $wheelhouse = Join-Path $ProjectRoot 'wheelhouse'
 $offline = Test-Wheelhouse $wheelhouse $chosen
 if ($offline) { Ok "The Python libraries come with the installer ($wheelhouse)" }
@@ -386,9 +386,9 @@ if ($SkipHeavy) {
     }
 }
 
-# --- 5. KaramVT itself -----------------------------------------------------------------------------------------
+# --- 5. Linguvate itself -----------------------------------------------------------------------------------------
 
-Info 'Installing KaramVT and its Python dependencies...'
+Info 'Installing Linguvate and its Python dependencies...'
 if ($SkipHeavy) {
     Pip @('install', '--quiet', 'pytest', 'pillow')
     Pip @('install', '--quiet', '--no-deps', '-e', $ProjectRoot)
@@ -406,8 +406,8 @@ Ok 'Python dependencies installed.'
 # --- 6. Check that the toolkit really loads --------------------------------------------------------------------
 
 Info 'Checking that GTK 4 and libadwaita load...'
-$env:KARAMVT_GTK_DIR = $GtkDir
-$probe = "import karamvt.gui, gi; gi.require_version('Gtk','4.0'); gi.require_version('Adw','1'); " +
+$env:LINGUVATE_GTK_DIR = $GtkDir
+$probe = "import linguvate.gui, gi; gi.require_version('Gtk','4.0'); gi.require_version('Adw','1'); " +
          "from gi.repository import Gtk, Adw; " +
          "print('GTK %d.%d, libadwaita %d.%d' % (Gtk.get_major_version(), Gtk.get_minor_version(), " +
          "Adw.get_major_version(), Adw.get_minor_version()))"
@@ -421,8 +421,8 @@ Ok ([string]($probeOutput | Select-Object -Last 1))
 
 # A runtime in a non-default folder has to be told to the application.
 if ($CustomGtk) {
-    [Environment]::SetEnvironmentVariable('KARAMVT_GTK_DIR', $GtkDir, 'User')
-    Ok 'Saved KARAMVT_GTK_DIR for your user account.'
+    [Environment]::SetEnvironmentVariable('LINGUVATE_GTK_DIR', $GtkDir, 'User')
+    Ok 'Saved LINGUVATE_GTK_DIR for your user account.'
 }
 
 # --- 7. Start menu entry ---------------------------------------------------------------------------------------
@@ -430,25 +430,25 @@ if ($CustomGtk) {
 if (-not $NoShortcut) {
     Info 'Creating the Start menu entry...'
     $programs = [Environment]::GetFolderPath('Programs')
-    $shortcut = (New-Object -ComObject WScript.Shell).CreateShortcut((Join-Path $programs 'KaramVT.lnk'))
+    $shortcut = (New-Object -ComObject WScript.Shell).CreateShortcut((Join-Path $programs 'Linguvate.lnk'))
     $shortcut.TargetPath       = $venvPythonW
-    $shortcut.Arguments        = '-m karamvt.gui'
+    $shortcut.Arguments        = '-m linguvate.gui'
     $shortcut.WorkingDirectory = $ProjectRoot
     $shortcut.Description      = ('Generate and translate subtitles, translate text and read text from images, ' +
                                   'fully offline')
-    $icon = Join-Path $ProjectRoot 'data\windows\karamvt.ico'
+    $icon = Join-Path $ProjectRoot 'data\windows\linguvate.ico'
     if (Test-Path $icon) { $shortcut.IconLocation = "$icon,0" }
     $shortcut.Save()
-    Ok 'Start menu entry created: KaramVT.'
+    Ok 'Start menu entry created: Linguvate.'
 }
 
 Write-Host ''
-Ok 'KaramVT is installed.'
+Ok 'Linguvate is installed.'
 Write-Host ''
-Write-Host '  Start it from the Start menu (KaramVT), or run:'
-Write-Host "    $venvPythonW -m karamvt.gui"
+Write-Host '  Start it from the Start menu (Linguvate), or run:'
+Write-Host "    $venvPythonW -m linguvate.gui"
 Write-Host '  If it does not open, run it with python.exe instead of pythonw.exe to see the error:'
-Write-Host "    $venvPython -m karamvt.gui"
+Write-Host "    $venvPython -m linguvate.gui"
 Write-Host ''
 Write-Host 'First launch: the welcome guide helps you download a Whisper model (speech to text) and a translation'
 Write-Host 'model. Then pick a video, or open the Text tab to translate text.'

@@ -15,14 +15,14 @@ from packaging_support import BUNDLE, ROOT, WINDOWS
 def test_the_install_script_prefers_what_the_installer_carries_and_falls_back_to_the_internet():
     install = (ROOT / "scripts" / "install-windows.ps1").read_text(encoding="utf-8")
     assert ". (Join-Path $PSScriptRoot 'python-bundle.ps1')" in install
-    # Python comes from the installer that ships with KaramVT; winget is only the fallback.
+    # Python comes from the installer that ships with Linguvate; winget is only the fallback.
     python_step = install.split("function Install-Python")[1].split("$wheelDir =")[0]
     assert (
         python_step.index("Find-PythonInstaller")
         < python_step.index("Install-PythonFromInstaller")
         < python_step.index("winget install")
     )
-    assert "installer that came with KaramVT" in python_step
+    assert "installer that came with Linguvate" in python_step
     # The libraries are installed from the wheelhouse, without an index, when it was built for this Python; if that
     # fails, they are downloaded as before.
     assert "$offline = Test-Wheelhouse $wheelhouse $chosen" in install
@@ -71,7 +71,7 @@ def test_the_build_prepares_python_and_its_libraries_for_the_python_of_the_gtk_r
 
 
 def test_the_inno_script_carries_python_and_the_wheelhouse_only_when_the_build_prepared_them():
-    iss = (WINDOWS / "karamvt.iss").read_text(encoding="utf-8")
+    iss = (WINDOWS / "linguvate.iss").read_text(encoding="utf-8")
     assert 'Source: "..\\..\\scripts\\python-bundle.ps1"; DestDir: "{app}\\scripts"' in iss
     for folder, define in (("python", "PythonFolder"), ("wheelhouse", "WheelFolder")):
         assert f'#define {define} SourcePath + "\\..\\{folder}"' in iss
@@ -89,7 +89,7 @@ def test_the_inno_script_carries_python_and_the_wheelhouse_only_when_the_build_p
 def test_the_installation_check_knows_what_the_install_script_says_when_it_used_the_bundled_parts():
     check = (WINDOWS / "check-installed.ps1").read_text(encoding="utf-8")
     install = (ROOT / "scripts" / "install-windows.ps1").read_text(encoding="utf-8")
-    for marker in ("Python libraries installed from the wheelhouse", "installer that came with KaramVT"):
+    for marker in ("Python libraries installed from the wheelhouse", "installer that came with Linguvate"):
         assert marker in install and marker in check, marker
 
 
@@ -135,7 +135,7 @@ def test_the_installation_check_asks_the_installed_program_what_ocr_settings_wou
     checker = (WINDOWS / "check-installed.ps1").read_text(encoding="utf-8")
     section = checker.split("# 4b.")[1].split("# 5. The application starts")[0]
     assert (
-        "karamvt.core import ocr" in section
+        "linguvate.core import ocr" in section
         and "ocr.check_engine()" in section
         and "ocr.find_tesseract()" in section
     )
@@ -156,7 +156,7 @@ def test_ci_checks_that_the_tesseract_row_and_ocr_agree_about_where_the_program_
     assert "subprocess.run([\"tesseract\", \"--version\"]" in step
     # The program is on the PATH only as a quoted folder.
     assert "$env:PATH = \"`\"$odd`\";\"" in step
-    # The locations that KaramVT searches itself are emptied, so the program is found nowhere else.
+    # The locations that Linguvate searches itself are emptied, so the program is found nowhere else.
     assert "$env:LOCALAPPDATA = $empty" in step and "$env:XDG_DATA_HOME = $empty" in step
     # The two must agree; a disagreement fails the step (throw) instead of only being reported.
     assert "if plain and not status.ok" in step and "throw" in step

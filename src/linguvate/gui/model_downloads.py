@@ -365,7 +365,7 @@ class ModelDownloadGroup(ModelRows, Adw.PreferencesGroup):
         super().__init__(
             title="Download Models",
             description=(
-                "Fetched from Hugging Face. This is the only time KaramVT uses the internet "
+                "Fetched from Hugging Face. This is the only time Linguvate uses the internet "
                 "for models, and only when you press Download."
             ),
         )

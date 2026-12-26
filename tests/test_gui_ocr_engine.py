@@ -15,9 +15,9 @@ from gui_support import (
     Adw, Gdk, Gtk, capture_toasts, downloader, env, pump, walk, toast_text,
 )
 
-from karamvt.core.ocr import EngineStatus
-from karamvt.gui.ocr_engine_row import OcrEngineRow
-from karamvt.gui.ocr_settings_dialog import OcrSettingsDialog
+from linguvate.core.ocr import EngineStatus
+from linguvate.gui.ocr_engine_row import OcrEngineRow
+from linguvate.gui.ocr_settings_dialog import OcrSettingsDialog
 
 OK = EngineStatus("/usr/bin/tesseract", "5.3.4")
 MISSING = EngineStatus(None, None)
@@ -32,8 +32,8 @@ def system(monkeypatch):
         status, command = MISSING, COMMAND
 
     state = System()
-    monkeypatch.setattr("karamvt.gui.ocr_engine_row.check_engine", lambda: state.status)
-    monkeypatch.setattr("karamvt.gui.ocr_engine_row.engine_install_command", lambda: state.command)
+    monkeypatch.setattr("linguvate.gui.ocr_engine_row.check_engine", lambda: state.status)
+    monkeypatch.setattr("linguvate.gui.ocr_engine_row.engine_install_command", lambda: state.command)
     return state
 
 
@@ -140,8 +140,8 @@ def test_a_slow_check_does_not_freeze_the_row_and_the_answer_is_shown_when_it_co
         release.wait(10)
         return OK
 
-    monkeypatch.setattr("karamvt.gui.ocr_engine_row.check_engine", slow)
-    monkeypatch.setattr("karamvt.gui.ocr_engine_row.engine_install_command", lambda: COMMAND)
+    monkeypatch.setattr("linguvate.gui.ocr_engine_row.check_engine", slow)
+    monkeypatch.setattr("linguvate.gui.ocr_engine_row.engine_install_command", lambda: COMMAND)
     try:
         started = time.monotonic()
         row, _ = make_row(env)
@@ -169,8 +169,8 @@ def test_an_old_answer_never_replaces_a_newer_one(env, monkeypatch):
             return MISSING
         return OK
 
-    monkeypatch.setattr("karamvt.gui.ocr_engine_row.check_engine", check)
-    monkeypatch.setattr("karamvt.gui.ocr_engine_row.engine_install_command", lambda: COMMAND)
+    monkeypatch.setattr("linguvate.gui.ocr_engine_row.check_engine", check)
+    monkeypatch.setattr("linguvate.gui.ocr_engine_row.engine_install_command", lambda: COMMAND)
     try:
         row, _ = make_row(env)
         assert row.checking

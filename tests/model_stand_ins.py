@@ -18,14 +18,14 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from karamvt.core.languages import LANGUAGES
-from karamvt.core.models import Caption
+from linguvate.core.languages import LANGUAGES
+from linguvate.core.models import Caption
 
 # Third-party model libraries, replaced by mocks when they are not installed.
 _HEAVY = ("faster_whisper", "faster_whisper.audio", "llama_cpp")
 # The project's modules that import those libraries; they are imported afresh for every test that needs them.
-_OURS = ("karamvt.core.pipelines", "karamvt.core.transcription", "karamvt.core.translation",
-        "karamvt.core.text_translation", "karamvt.core.llm_loader")
+_OURS = ("linguvate.core.pipelines", "linguvate.core.transcription", "linguvate.core.translation",
+        "linguvate.core.text_translation", "linguvate.core.llm_loader")
 
 # What FakeTranscriber returns for a video that has no script of its own.
 SPEECH = [
@@ -124,7 +124,7 @@ def _core_with_model_libraries_stubbed():
 def pipelines():
     """The pipelines module, with its model loading and translation replaced."""
     with _core_with_model_libraries_stubbed():
-        module = importlib.import_module("karamvt.core.pipelines")
+        module = importlib.import_module("linguvate.core.pipelines")
         module.load_llm = lambda *_args, **_kwargs: object()
         module.resolve_llm_gpu_layers = lambda _device: 0
         module.TranslationEngine = FakeTranslator
@@ -135,7 +135,7 @@ def pipelines():
 def text_translation():
     """The module of the Text tab's translation engine."""
     with _core_with_model_libraries_stubbed():
-        yield importlib.import_module("karamvt.core.text_translation")
+        yield importlib.import_module("linguvate.core.text_translation")
 
 
 @pytest.fixture
