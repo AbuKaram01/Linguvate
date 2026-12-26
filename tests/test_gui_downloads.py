@@ -23,12 +23,14 @@ def test_preferences_lists_every_model_and_starts_with_nothing_downloaded(env):
     assert {row.state for row in rows.values()} == {RowState.DOWNLOAD}
 
 
-def test_only_large_v3_turbo_is_marked_recommended(env):
+def test_turbo_and_the_q4_k_xl_translation_models_are_marked_recommended(env):
     prefs = open_preferences(*env)
     rows = rows_of(prefs)
     badges = {key: any(isinstance(w, Gtk.Label) and w.get_label() == "Recommended" for w in walk(row))
               for key, row in rows.items()}
-    assert [key for key, shown in badges.items() if shown] == ["whisper.large-v3-turbo"]
+    assert [key for key, shown in badges.items() if shown] == [
+        "whisper.large-v3-turbo", *[option.key for option in LLMS if option.quant == "Q4_K_XL"],
+    ]
     assert "Nearly as accurate" in rows["whisper.large-v3-turbo"].get_subtitle()
 
 

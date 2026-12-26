@@ -10,8 +10,9 @@ from these repositories, so nothing a user types can point a download somewhere 
   that faster-whisper loads. Both are multilingual; ``large-v3-turbo`` is the recommended one.
   The smaller sizes, the English-only ``.en`` and the distilled variants are left out.
 * Translation: Gemma 4 ``E2B`` and ``E4B`` as GGUF files from Unsloth, in the dynamic
-  ``Q4_K_XL``, ``Q6_K_XL`` and ``Q8_K_XL`` quantizations. The folder layout is the same as
-  Istinbat's, so pointing both applications at one download folder shares the files.
+  ``Q4_K_XL``, ``Q6_K_XL`` and ``Q8_K_XL`` quantizations; ``Q4_K_XL`` is the recommended one
+  of each family. The folder layout is the same as Istinbat's, so pointing both applications at
+  one download folder shares the files.
 
 Only the files needed to run a model are listed. Sizes are approximate and used only to
 estimate progress and disk space before the real sizes are known.
@@ -70,7 +71,8 @@ class ModelOption:
         files: The files to download, in download order.
         entry: File inside ``directory`` to load; empty means the folder itself.
         label: Display name of a Whisper model, for example "Large v3 Turbo".
-        recommended: Whether this is shown as the suggested choice of its kind.
+        recommended: Whether this is shown as a suggested choice: the Whisper model that is fast and nearly as
+            accurate as the largest, and the smallest quantization of each language model.
         family: "E2B" or "E4B" for language models, otherwise None.
         quant: Quantization such as "Q4_K_XL" for language models, otherwise None.
         revision: Branch or revision of the repository to download from.
@@ -138,6 +140,8 @@ WHISPERS = (
 
 LLM_FAMILIES = ("E2B", "E4B")
 LLM_QUANTS = ("Q4_K_XL", "Q6_K_XL", "Q8_K_XL")
+# The quantization shown as the recommended one: the smallest file, with quality that is enough for subtitles.
+RECOMMENDED_QUANT = "Q4_K_XL"
 
 # Approximate download sizes in bytes, from the repositories' file listings.
 _LLM_SIZES = {
@@ -161,6 +165,7 @@ def _llm_option(family: str, quant: str) -> ModelOption:
         directory=name,
         files=(RemoteFile(filename, _LLM_SIZES[(family, quant)]),),
         entry=filename,
+        recommended=quant == RECOMMENDED_QUANT,
         family=family,
         quant=quant,
     )

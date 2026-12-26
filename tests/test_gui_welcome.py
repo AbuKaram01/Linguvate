@@ -9,7 +9,7 @@
 
 import pytest
 from gui_support import (
-    Adw, AppConfig, Gdk, Gtk, capture_toasts, downloader, env, option_by_key, pump, use_model, walk,
+    Adw, AppConfig, Gdk, Gtk, LLMS, capture_toasts, downloader, env, option_by_key, pump, use_model, walk,
     toast_text,
 )
 
@@ -147,12 +147,12 @@ def test_closing_with_the_window_button_or_escape_counts_as_seen_too(env):
 
 # --- The models page ---
 
-def test_the_models_page_lists_the_same_models_as_preferences_with_only_turbo_recommended(env):
+def test_the_models_page_lists_the_same_models_as_preferences_with_the_same_ones_recommended(env):
     dialog = open_welcome(env[0])
     assert len(dialog._rows) == 8 and {row.state for row in dialog._rows.values()} == {RowState.DOWNLOAD}
     badges = [key for key, row in dialog._rows.items()
               if any(isinstance(w, Gtk.Label) and w.get_label() == "Recommended" for w in walk(row))]
-    assert badges == ["whisper.large-v3-turbo"]
+    assert badges == ["whisper.large-v3-turbo", *[option.key for option in LLMS if option.quant == "Q4_K_XL"]]
     assert any(text.startswith("Saved to ") for text in labels_in(dialog._pages[1]))
 
 

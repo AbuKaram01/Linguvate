@@ -46,9 +46,12 @@ def test_a_whisper_model_has_everything_faster_whisper_loads(option):
     assert names[-1] == "model.bin"  # The large file comes last, so that a failure shows up on the small files first.
 
 
-def test_large_v3_turbo_is_the_recommended_whisper_model_and_the_only_recommendation():
-    assert [option.key for option in all_options() if option.recommended] == ["whisper.large-v3-turbo"]
-    assert WHISPERS[0].recommended  # The recommended model is also listed first.
+def test_the_recommended_models_are_whisper_turbo_and_the_smallest_build_of_each_translation_model():
+    assert [option.key for option in all_options() if option.recommended] == [
+        "whisper.large-v3-turbo", *[option.key for option in LLMS if option.quant == "Q4_K_XL"],
+    ]
+    assert len([option for option in LLMS if option.recommended]) == 2     # one for each of the two families
+    assert WHISPERS[0].recommended  # The recommended speech model is also listed first.
 
 
 def test_the_recommended_turbo_is_the_smaller_download():

@@ -24,6 +24,7 @@ same states as Preferences does.
 from __future__ import annotations
 
 from collections.abc import Callable
+from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path
 
@@ -49,6 +50,88 @@ _WHISPER_NOTES = {
     "whisper.large-v3": "Most accurate, slowest",
 }
 _QUANT_NOTES = {"Q4_K_XL": "Smallest", "Q6_K_XL": "Balanced", "Q8_K_XL": "Highest quality"}
+
+# What each model is and when to choose it, for the (i) button of its row: what a person who does not know the model
+# needs in order to pick one. The size is added from the catalog, so that it is never out of date.
+_WHISPER_ABOUT = {
+    "whisper.large-v3-turbo": (
+        "Whisper large-v3 with a much lighter decoder: several times faster than Large v3, and about half of the "
+        "download ({size}), with an accuracy that is close to it for most languages.",
+        "Pick it to start with, for long videos or many of them, or when you have no strong graphics card. It is "
+        "the recommended speech model.",
+    ),
+    "whisper.large-v3": (
+        "The full Whisper large-v3 ({size}): the most accurate speech model offered here, and the slowest.",
+        "Pick it when accuracy matters more than time: noisy recordings, strong accents, less common languages, or "
+        "when Turbo makes mistakes you notice. It needs more memory, so it suits a graphics card.",
+    ),
+}
+_FAMILY_ABOUT = {
+    "E2B": (
+        "The smaller of the two Gemma translation models: it runs faster and needs less memory.",
+        "Pick E2B if your computer is modest (little memory, no strong graphics card) or you translate many files "
+        "and want speed.",
+    ),
+    "E4B": (
+        "The larger of the two Gemma translation models: better with long sentences, idioms and technical subjects, "
+        "but slower and it needs more memory.",
+        "Pick E4B if the quality of the translation matters most and your computer can run it comfortably.",
+    ),
+}
+_QUANT_ABOUT = {
+    "Q4_K_XL": (
+        "The smallest and fastest file ({size}). What it loses to the bigger ones is rarely noticeable in subtitles. "
+        "Recommended.",
+        "Pick Q4_K_XL if you are not sure: it is the best balance of size and speed.",
+    ),
+    "Q6_K_XL": (
+        "A middle file ({size}): larger than Q4_K_XL, with quality closer to the original model.",
+        "Pick Q6_K_XL if you have the disk space and want a little more quality than the recommended build.",
+    ),
+    "Q8_K_XL": (
+        "The highest quality offered, and the largest file ({size}). It needs the most memory.",
+        "Pick Q8_K_XL if disk space and memory are no concern and you want the best this model can give.",
+    ),
+}
+
+
+@dataclass(frozen=True)
+class ModelInfo:
+    """What the (i) button of a model shows: its name, what it is, and when to choose it."""
+
+    title: str
+    what: str
+    when: str
+
+
+def model_info(option: ModelOption) -> ModelInfo:
+    """Return what to tell the user about a model: what it is, and when to choose it."""
+    size = size_label(option.approx_bytes)
+    if option.kind is ModelKind.LLM:
+        family_what, family_when = _FAMILY_ABOUT[option.family]
+        quant_what, quant_when = _QUANT_ABOUT[option.quant]
+        return ModelInfo(
+            model_name(option),
+            f"{family_what} This is the {option.quant} build. {quant_what.format(size=size)}",
+            f"{family_when}\n{quant_when}",
+        )
+    what, when = _WHISPER_ABOUT[option.key]
+    return ModelInfo(model_name(option), what.format(size=size), when)
+
+
+def info_button(info: ModelInfo) -> Gtk.MenuButton:
+    """Return the small (i) button that opens a popover saying what a model is and when to choose it."""
+    box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, margin_top=12, margin_bottom=12,
+                  margin_start=12, margin_end=12)
+    for text, css_classes in ((info.title, ["heading"]), (info.what, []), ("When to choose it", ["heading"]),
+                              (info.when, [])):
+        box.append(Gtk.Label(label=text, wrap=True, xalign=0.0, max_width_chars=46, css_classes=css_classes))
+    button = Gtk.MenuButton(
+        icon_name="help-about-symbolic", popover=Gtk.Popover(child=box), valign=Gtk.Align.CENTER,
+        tooltip_text="About this model", css_classes=["flat", "circular"],
+    )
+    button.update_property([Gtk.AccessibleProperty.LABEL], [f"About {info.title}"])
+    return button
 
 
 class RowState(str, Enum):
@@ -85,6 +168,7 @@ class ModelRow(Adw.ActionRow):
         on_stop: Called when the stop button of a running download is pressed.
         on_use: Called when "Use" is pressed on a downloaded model.
         recommended: Whether to label the row "Recommended".
+        info: What the (i) button of the row shows; no button without it.
     """
 
     def __init__(
@@ -96,9 +180,12 @@ class ModelRow(Adw.ActionRow):
         on_stop: Callable[[], None],
         on_use: Callable[[], None],
         recommended: bool = False,
+        info: ModelInfo | None = None,
     ) -> None:
         super().__init__(title=title, subtitle=subtitle)
         self._base_subtitle = subtitle
+        if info is not None:
+            self.add_suffix(info_button(info))
         if recommended:
             self.add_suffix(
                 Gtk.Label(label="Recommended", valign=Gtk.Align.CENTER, css_classes=["accent", "caption-heading"])
@@ -174,6 +261,7 @@ class ModelRows:
             on_stop=self._downloads.cancel,
             on_use=lambda: self._use(option),
             recommended=option.recommended,
+            info=model_info(option),
         )
         self._rows[option.key] = row
         self._options[option.key] = option
