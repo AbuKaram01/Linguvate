@@ -13,6 +13,7 @@ from __future__ import annotations
 import os
 from typing import TYPE_CHECKING, Callable
 
+from . import native_backend
 from .engines import TRANSLATION, import_error_to_missing
 
 if TYPE_CHECKING:
@@ -42,10 +43,16 @@ def load_llm(
     except ImportError as error:   # imported here: the program starts, and the other jobs run, without it
         raise import_error_to_missing(TRANSLATION, error) from error
     on_progress(f"Loading LLM: {model_name} ({device_note})...")
-    return Llama(
-        model_path=model_path,
-        n_ctx=context_window,
-        n_threads=max(1, cpu_threads),
-        n_gpu_layers=n_gpu_layers,
-        verbose=False,
-    )
+    try:
+        native_backend.prepare()   # a build with one CPU backend per instruction-set level: load the best one
+        return Llama(
+            model_path=model_path,
+            n_ctx=context_window,
+            n_threads=max(1, cpu_threads),
+            n_gpu_layers=n_gpu_layers,
+            verbose=False,
+        )
+    except OSError as error:   # on Windows, a processor fault in a native call arrives as an OSError
+        if native_backend.is_illegal_instruction(error):
+            raise native_backend.incompatible_error() from error
+        raise

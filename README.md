@@ -106,6 +106,18 @@ scripts\install-windows.ps1          # Windows
 
 Requires Python 3.10+, GTK 4 and libadwaita 1.5+ (Linux).
 
+### Troubleshooting
+
+**Windows error `0xC000001D` ("illegal instruction") while loading the
+translation model.** The llama.cpp library in use was compiled for CPU
+instructions that your processor lacks (AVX-512 on an older Intel or AMD
+chip). The installer built from this version adapts to the processor. If you
+installed from source with `scripts\install-windows.ps1`, the script checks
+the downloaded wheel and compiles llama.cpp for your machine when needed
+(this needs the Visual Studio Build Tools). To force a particular backend,
+set `LINGUVATE_CPU_VARIANT` to `x64`, `sse42`, `sandybridge`, `haswell` or
+another name from `llama_cpp\lib\ggml-cpu-*.dll`.
+
 ## Usage
 
 ```sh

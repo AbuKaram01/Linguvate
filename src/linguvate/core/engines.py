@@ -28,6 +28,13 @@ class EngineMissingError(RuntimeError):
     """A library that the job needs is not installed. The message says which, and what to do about it."""
 
 
+class EngineIncompatibleError(RuntimeError):
+    """A library that the job needs is installed but cannot run on this computer's processor.
+
+    The message says what to do about it.
+    """
+
+
 def is_installed(module: str) -> bool:
     """Return whether *module* can be imported, without importing it (which for these libraries is slow)."""
     if module in sys.modules:
