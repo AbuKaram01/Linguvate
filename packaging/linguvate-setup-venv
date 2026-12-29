@@ -43,6 +43,12 @@ fi
 
 variant="$(cat "$APP_DIR/variant" 2>/dev/null || echo cpu)"
 
+# llama-cpp-python's source is downloaded from the internet, and a network that drops for a moment (pip prints "Network
+# is unreachable", then tries again) must not fail the installation: pip gives up after five tries by default. Whoever
+# set the variable already keeps their choice.
+: "${PIP_RETRIES:=10}"
+export PIP_RETRIES
+
 echo ":: Linguvate: setting up its Python environment (needs internet access and a C++ toolchain;"
 echo "   the first time can take several minutes - llama-cpp-python is compiled from source)."
 [ -d "$VENV_DIR" ] || "$PYTHON" -m venv --system-site-packages "$VENV_DIR"
@@ -66,8 +72,13 @@ clear_build_leftovers() {
     rm -rf "$APP_DIR/src/build"
     find "$APP_DIR/src" -name "*.egg-info" -prune -exec rm -rf {} + 2>/dev/null || true
 }
+# The environment sees the system's Python packages (--system-site-packages: PyGObject is a system package), and after
+# each install pip checks all of them, not only what it installed. faster-whisper brings huggingface_hub, which brings
+# h11 0.16, and the system's own httpcore (Debian's python3-httpcore 1.0.7, which Linguvate does not use) wants an older
+# h11: pip then ends the install with a red "dependency resolver ... incompatible" error that is about the system's
+# package, not about the program. --no-warn-conflicts leaves that check out of the installs below.
 clear_build_leftovers
-if "$VENV_DIR/bin/pip" install --quiet "$APP_DIR/src"; then
+if "$VENV_DIR/bin/pip" install --quiet --no-warn-conflicts "$APP_DIR/src"; then
     clear_build_leftovers
 else
     clear_build_leftovers
@@ -76,7 +87,7 @@ else
     # starts without a model library and says what is missing when a job needs it, so what can be installed is kept:
     # the program first, then its libraries one at a time, each said on its own line if it could not be installed.
     echo ":: Linguvate: not everything could be installed at once; installing it one library at a time."
-    if ! "$VENV_DIR/bin/pip" install --quiet --no-deps "$APP_DIR/src"; then
+    if ! "$VENV_DIR/bin/pip" install --quiet --no-warn-conflicts --no-deps "$APP_DIR/src"; then
         clear_build_leftovers
         echo "Linguvate: the program itself could not be installed." >&2
         exit 1
@@ -86,7 +97,7 @@ else
     failed=""
     while IFS= read -r requirement; do
         [ -n "$requirement" ] || continue
-        if ! "$VENV_DIR/bin/pip" install --quiet "$requirement"; then
+        if ! "$VENV_DIR/bin/pip" install --quiet --no-warn-conflicts "$requirement"; then
             echo "Linguvate: could not set up $requirement" >&2
             failed=1
         fi

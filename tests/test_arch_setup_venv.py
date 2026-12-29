@@ -29,6 +29,7 @@ case "$1" in
 #!/bin/sh
 echo "CMAKE_ARGS=[$CMAKE_ARGS] pip $*" >> "{log}"
 echo "$CMAKE_BUILD_PARALLEL_LEVEL" >> "{log}.parallel"
+echo "$PIP_RETRIES" >> "{log}.retries"
 # Installing the app (not updating pip itself): what pip leaves in the folder it builds in (the package's own
 # folder), when asked to, and a failure, when asked to.
 case "$*" in
@@ -68,6 +69,7 @@ def run_setup_process(tmp_path, *arguments, variant=None, version="3.13", extra_
     env = {**os.environ, "LINGUVATE_APP_DIR": str(app_dir), "LINGUVATE_PYTHON": str(bin_dir / "python3")}
     env.pop("CMAKE_ARGS", None)
     env.pop("CMAKE_BUILD_PARALLEL_LEVEL", None)
+    env.pop("PIP_RETRIES", None)
     env.update(extra_env or {})
     done = subprocess.run(["sh", str(PACKAGING / "linguvate-setup-venv"), *arguments], check=check, env=env,
                           capture_output=True, text=True)
@@ -85,19 +87,19 @@ def test_the_cpu_variant_installs_the_app_without_cuda(tmp_path):
     calls, app_dir = run_setup(tmp_path, variant="cpu")
     assert calls[0] == f"python3 -m venv {app_dir}/venv"
     assert "install --upgrade pip" in calls[1]
-    assert calls[2] == f"CMAKE_ARGS=[] pip install --quiet {app_dir}/src" and len(calls) == 3
+    assert calls[2] == f"CMAKE_ARGS=[] pip install --quiet --no-warn-conflicts {app_dir}/src" and len(calls) == 3
 
 
 @needs_bash
 def test_the_cuda_variant_builds_llama_cpp_with_cuda(tmp_path):
     calls, app_dir = run_setup(tmp_path, variant="cuda")
-    assert calls[-1] == f"CMAKE_ARGS=[-DGGML_CUDA=on] pip install --quiet {app_dir}/src"
+    assert calls[-1] == f"CMAKE_ARGS=[-DGGML_CUDA=on] pip install --quiet --no-warn-conflicts {app_dir}/src"
 
 
 @needs_bash
 def test_without_a_variant_file_the_cpu_build_is_used(tmp_path):
     calls, app_dir = run_setup(tmp_path)
-    assert calls[-1] == f"CMAKE_ARGS=[] pip install --quiet {app_dir}/src"
+    assert calls[-1] == f"CMAKE_ARGS=[] pip install --quiet --no-warn-conflicts {app_dir}/src"
 
 
 @needs_bash
@@ -130,7 +132,7 @@ def test_the_python_hook_rebuilds_the_environment_after_a_new_minor_version(tmp_
     run_setup(tmp_path, variant="cuda", version="3.13")
     calls, app_dir = run_setup(tmp_path, "--if-python-changed", variant="cuda", version="3.14")
     assert f"python3 -m venv {app_dir}/venv" in calls
-    assert calls[-1] == f"CMAKE_ARGS=[-DGGML_CUDA=on] pip install --quiet {app_dir}/src"
+    assert calls[-1] == f"CMAKE_ARGS=[-DGGML_CUDA=on] pip install --quiet --no-warn-conflicts {app_dir}/src"
 
 
 @needs_bash
@@ -169,9 +171,11 @@ def test_when_everything_at_once_fails_the_program_and_then_each_library_are_ins
     done, log, app_dir = run_setup_process(tmp_path, extra_env={"FAKE_PIP_FAILS_AT_ONCE": "1"})
     calls = log.read_text(encoding="utf-8").splitlines()
     assert done.returncode == 0 and "is ready" in done.stdout
-    assert calls[2].endswith(f"pip install --quiet {app_dir}/src")                  # all at once, which failed
-    assert calls[3].endswith(f"pip install --quiet --no-deps {app_dir}/src")        # then the program alone
-    libraries = [call.split("pip install --quiet ", 1)[1] for call in calls[4:]]
+    all_at_once = f"pip install --quiet --no-warn-conflicts {app_dir}/src"
+    program_alone = f"pip install --quiet --no-warn-conflicts --no-deps {app_dir}/src"
+    assert calls[2].endswith(all_at_once)                                           # all at once, which failed
+    assert calls[3].endswith(program_alone)                                         # then the program alone
+    libraries = [call.split("pip install --quiet --no-warn-conflicts ", 1)[1] for call in calls[4:]]
     assert libraries == ["faster-whisper>=1.1.0,<2.0.0", "av>=11.0.0,<19.0.0", "llama-cpp-python",
                          'PyGObject; sys_platform != "win32"']
 
@@ -201,3 +205,30 @@ def test_when_even_the_program_cannot_be_installed_nothing_else_is_tried(tmp_pat
 def test_when_everything_installs_at_once_nothing_is_installed_one_by_one(tmp_path):
     _done, log, _app_dir = run_setup_process(tmp_path)
     assert "--no-deps" not in log.read_text(encoding="utf-8")
+
+
+# --- What pip says while it installs ---
+
+@needs_bash
+def test_pip_does_not_check_the_packages_of_the_system_it_does_not_install(tmp_path):
+    """Debian's python3-httpcore 1.0.7 (needs h11<0.15) is visible to the environment, and faster-whisper's
+    huggingface_hub brings h11 0.16: without this, pip ends the install with a red error about a package that
+    Linguvate does not use."""
+    done, log, app_dir = run_setup_process(tmp_path, extra_env={"FAKE_PIP_FAILS_AT_ONCE": "1"})
+    installs = [call for call in log.read_text(encoding="utf-8").splitlines() if " pip install " in call]
+    installs = [call for call in installs if "--upgrade pip" not in call]
+    assert len(installs) == 6 and done.returncode == 0                  # all at once, the program, four libraries
+    assert all("--no-warn-conflicts" in call for call in installs), installs
+
+
+@needs_bash
+def test_a_network_that_drops_for_a_moment_is_given_more_tries_than_pip_gives_by_default(tmp_path):
+    _done, log, _app_dir = run_setup_process(tmp_path)
+    assert set(Path(f"{log}.retries").read_text().split()) == {"10"}
+
+
+@needs_bash
+def test_a_choice_of_how_often_pip_tries_again_is_kept(tmp_path):
+    _done, log, _app_dir = run_setup_process(tmp_path, extra_env={"PIP_RETRIES": "2"})
+    assert set(Path(f"{log}.retries").read_text().split()) == {"2"}
+
