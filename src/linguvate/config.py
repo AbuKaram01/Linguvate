@@ -5,7 +5,7 @@
 
 Model paths are machine-specific, so they are never hard-coded in the
 source tree. They live in a small JSON file under the user's config
-directory and can be edited from the GUI's Preferences window.
+directory and can be edited from the GUI's Preferences dialog.
 """
 from __future__ import annotations
 

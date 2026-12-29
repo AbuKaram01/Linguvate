@@ -125,14 +125,14 @@ def test_nothing_is_sent_while_the_window_is_in_front(away):
     assert sent == []
 
 
-def test_nothing_is_sent_while_preferences_is_in_front(away):
+def test_preferences_is_shown_inside_the_window_so_only_the_windows_focus_counts(away):
     app, window, sent = away
-    prefs = open_preferences(app, window)
-    prefs.is_active = lambda: True
+    open_preferences(app, window)
+    window.is_active = lambda: True
     window.notify_finished("video-finished", "Subtitles are ready", "")
     assert sent == []
 
-    prefs.is_active = lambda: False
+    window.is_active = lambda: False
     window.notify_finished("video-finished", "Subtitles are ready", "")
     assert sent == ["video-finished"]
 

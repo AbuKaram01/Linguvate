@@ -1,9 +1,10 @@
 # SPDX-FileCopyrightText: 2026 AbuKaram01
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
-"""The Preferences window: model locations and downloads, performance, history, saved progress and OCR.
+"""The Preferences dialog: model locations and downloads, performance, history, saved progress and OCR.
 
-Every change is saved to the config file immediately, so the window has no "Apply" step.
+Every change is saved to the config file immediately, so the dialog has no "Apply" step. It opens inside the main window
+(libadwaita's own kind of dialog, as in other GNOME apps), not as a window of its own.
 """
 
 from __future__ import annotations
@@ -33,7 +34,10 @@ from .widgets import (
 _DEVICE_ORDER = [ProcessingDevice.AUTO, ProcessingDevice.CPU, ProcessingDevice.GPU]
 _HISTORY_LIMIT_CHOICES_MAX = 10_000     # The most the spin button offers; a hand-edited file may hold more.
 # Scrolling to the download group: the space in pixels kept above it, then the retry interval and the number of
-# attempts (about two seconds in all) while the window is not laid out yet.
+# attempts (about two seconds in all) while the dialog is not laid out yet.
+# The size the dialog asks for; libadwaita makes it smaller when the main window is smaller, so it never sticks out.
+_DIALOG_WIDTH = 560
+_DIALOG_HEIGHT = 720
 _SCROLL_MARGIN = 12
 _SCROLL_RETRY_MS = 50
 _SCROLL_MAX_ATTEMPTS = 40
@@ -79,16 +83,16 @@ def _confirm_resume_dialog(on_enable) -> Adw.AlertDialog:
     return dialog
 
 
-class PreferencesWindow(Adw.PreferencesWindow):
-    """Window where the user points the app at the local Whisper and LLM models and adjusts the other settings.
+class PreferencesDialog(Adw.PreferencesDialog):
+    """Dialog where the user points the app at the local Whisper and LLM models and adjusts the other settings.
 
-    Every change is saved to the config file immediately. There is no separate "Apply" step, matching how GNOME
-    Settings-style dialogs behave.
+    It is shown over the main window with ``present(main_window)``. Every change is saved to the config file
+    immediately. There is no separate "Apply" step, matching how GNOME Settings-style dialogs behave.
 
     Args:
         downloads: The manager behind the model download group. The group is left out when it is None.
         history: The translation history. The "Saved translations" row is left out when it is None.
-        **kwargs: Properties passed on to ``Adw.PreferencesWindow``.
+        **kwargs: Properties passed on to ``Adw.PreferencesDialog``.
     """
 
     def __init__(
@@ -101,7 +105,8 @@ class PreferencesWindow(Adw.PreferencesWindow):
         self._showing_saved_paths = False   # True while the path rows are being refreshed from the saved file.
         self._resume_switch_guard = False   # True while code, not the user, moves the resume switch.
         self.set_title("Preferences")
-        self.set_default_size(480, -1)
+        self.set_content_width(_DIALOG_WIDTH)
+        self.set_content_height(_DIALOG_HEIGHT)
         self.set_search_enabled(False)
 
         self._config = AppConfig.load()
@@ -158,7 +163,7 @@ class PreferencesWindow(Adw.PreferencesWindow):
         self._folder_row.connect("apply", self._on_models_folder_applied)
         self._downloads_group = ModelDownloadGroup(self, downloads, self._folder_row, self.refresh_model_paths)
         page.add(self._downloads_group)
-        self.connect("close-request", self._on_close_request)
+        self.connect("closed", self._on_closed)
 
     def _add_performance_group(self, page: Adw.PreferencesPage) -> None:
         group = Adw.PreferencesGroup(title="Performance")
@@ -223,8 +228,6 @@ class PreferencesWindow(Adw.PreferencesWindow):
             self._saved_row = button_row("Saved translations", self._clear_history_button)
             group.add(self._saved_row)
             self._update_saved_row()
-            # Translations can finish while this window is open: show the count that is true when it is looked at.
-            self.connect("notify::is-active", lambda *_args: self._update_saved_row())
 
     def _add_sampling_group(self, page: Adw.PreferencesPage) -> None:
         group = Adw.PreferencesGroup(
@@ -304,7 +307,7 @@ class PreferencesWindow(Adw.PreferencesWindow):
         GLib.timeout_add(_SCROLL_RETRY_MS, self._scroll_to_downloads)
 
     def _scroll_to_downloads(self) -> bool:
-        """Scroll once the window has been laid out; try again shortly if it has not been yet."""
+        """Scroll once the dialog has been laid out; try again shortly if it has not been yet."""
         self._scroll_attempts += 1
         scrolled = _find_scrolled_window(self)
         if scrolled is not None and scrolled.get_child() is not None and self._downloads_group is not None:
@@ -333,7 +336,7 @@ class PreferencesWindow(Adw.PreferencesWindow):
             self._folder_row.set_text(path)
             self._on_models_folder_applied()
 
-        pick_folder(self, "Select the download folder", chosen)
+        pick_folder(self.get_root(), "Select the download folder", chosen)
 
     def _on_models_folder_applied(self, *_args) -> None:
         text = self._folder_row.get_text().strip()
@@ -342,26 +345,32 @@ class PreferencesWindow(Adw.PreferencesWindow):
         if self._downloads_group is not None:
             self._downloads_group.refresh()
 
-    def _on_close_request(self, *_args) -> bool:
+    def _on_closed(self, *_args) -> None:
         if self._downloads_group is not None:
             self._downloads_group.detach()
-        return False
 
     # --- File pickers ---
 
     def _on_browse_whisper(self, _button: Gtk.Button) -> None:
-        pick_folder(self, "Select the Faster-Whisper model directory", self._whisper_row.set_text)
+        pick_folder(self.get_root(), "Select the Faster-Whisper model directory", self._whisper_row.set_text)
 
     def _on_browse_llm(self, _button: Gtk.Button) -> None:
         gguf_filter = Gtk.FileFilter(name="GGUF models")
         gguf_filter.add_pattern("*.gguf")
-        pick_file(self, "Select the LLM .gguf model file", self._llm_row.set_text, file_filter=gguf_filter)
+        pick_file(
+            self.get_root(), "Select the LLM .gguf model file", self._llm_row.set_text, file_filter=gguf_filter,
+        )
 
     # --- History ---
 
     def _on_history_toggled(self, row, _param) -> None:
         update_saved_config(history_enabled=row.get_active())
         self._history_limit_row.set_sensitive(row.get_active())
+
+    def refresh_history(self) -> None:
+        """Show the saved-translations count that is true now (a translation can finish while this is open)."""
+        if self._history is not None:
+            self._update_saved_row()
 
     def _update_saved_row(self) -> None:
         count = self._history.count()
@@ -420,8 +429,8 @@ class PreferencesWindow(Adw.PreferencesWindow):
         self._clear_progress_button.set_sensitive(count > 0)
 
     def _a_job_is_running(self, kind: str) -> bool:
-        """Return whether the main window behind this one has a ``kind`` ("video" or "text") job running."""
-        main = self.get_transient_for()
+        """Return whether the main window this dialog is shown in has a ``kind`` ("video" or "text") job running."""
+        main = self.get_root()
         return main is not None and getattr(main, f"{kind}_job_running", False)
 
     def _on_clear_progress_clicked(self, _button: Gtk.Button) -> None:
@@ -435,8 +444,8 @@ class PreferencesWindow(Adw.PreferencesWindow):
     # --- OCR and sampling ---
 
     def _on_open_ocr_clicked(self, _button: Gtk.Button) -> None:
-        # Open the dialog over this window, not the main window behind it, where it would be hidden. The same rule
-        # applies as elsewhere: no changes while a job is running.
+        # Open the dialog over this one, not behind it, where it would be hidden. The same rule applies as elsewhere:
+        # no changes while a job is running.
         if self._a_job_is_running("text"):
             self.add_toast(make_toast(title="OCR Settings are unavailable while a job is running."))
             return
@@ -452,7 +461,7 @@ class PreferencesWindow(Adw.PreferencesWindow):
         if self._showing_saved_paths:
             return
         # Read-modify-write on the current file: the OCR Settings dialog saves to the same file, and writing back a
-        # copy loaded when this window opened would silently undo whatever was changed there since.
+        # copy loaded when this dialog opened would silently undo whatever was changed there since.
         config = AppConfig.load()
         config.whisper_model_path = self._whisper_row.get_text()
         config.llm_model_path = self._llm_row.get_text()

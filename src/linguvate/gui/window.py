@@ -256,8 +256,13 @@ class MainWindow(Adw.ApplicationWindow):
             source_language, target_language, source_text, translated,
             model=model, seconds=seconds, keep=config.history_keep,
         )
-        if entry is not None and self._history_dialog is not None:
+        if entry is None:
+            return
+        if self._history_dialog is not None:
             self._history_dialog.refresh()
+        preferences = getattr(self.get_application(), "preferences_dialog", None)
+        if preferences is not None:
+            preferences.refresh_history()
 
     def notify_finished(self, notification_id: str, title: str, body: str) -> None:
         """Tell the user, with a desktop notification, that a job ended while the app is not in front.
@@ -277,9 +282,8 @@ class MainWindow(Adw.ApplicationWindow):
         self.get_application().send_notification(notification_id, notification)
 
     def _app_is_in_front(self) -> bool:
-        """Return whether the user is in Linguvate: this window or Preferences (a window of its own) has the focus."""
-        preferences = getattr(self.get_application(), "preferences_window", None)
-        return self.is_active() or (preferences is not None and preferences.is_active())
+        """Return whether the user is in Linguvate: this window has the focus (Preferences is shown inside it)."""
+        return self.is_active()
 
     # --- Handlers ---
 
@@ -312,7 +316,7 @@ class MainWindow(Adw.ApplicationWindow):
             return
         # The welcome guide and Preferences sit on top of this window: show the message where the user is looking.
         app = self.get_application()
-        on_top = getattr(app, "welcome_dialog", None) or getattr(app, "preferences_window", None)
+        on_top = getattr(app, "welcome_dialog", None) or getattr(app, "preferences_dialog", None)
         (on_top or self._toast_overlay).add_toast(toast)
 
     def _on_close_request(self, *_args) -> bool:

@@ -42,13 +42,13 @@ class LinguvateApplication(Adw.Application):
         downloads: Manager of the model downloads.
         state_store: Storage of the window and tab state remembered between sessions.
         history: Storage of the translation history.
-        preferences_window: The Preferences window while it is open, otherwise None.
+        preferences_dialog: The Preferences dialog while it is open, otherwise None.
         welcome_dialog: The welcome guide while it is open, otherwise None.
     """
 
     def __init__(self) -> None:
         super().__init__(application_id=APP_ID, flags=Gio.ApplicationFlags.DEFAULT_FLAGS)
-        # Owned here, not by the Preferences window, so a download keeps running (and its
+        # Owned here, not by the Preferences dialog, so a download keeps running (and its
         # result is still selected) after Preferences is closed.
         self.downloads = DownloadManager(
             lambda: AppConfig.load().models_folder(), run_on_main_thread, on_installed=use_model,
@@ -57,9 +57,9 @@ class LinguvateApplication(Adw.Application):
         # are first read or written, and both live here so every window shares them.
         self.state_store = StateStore()
         self.history = HistoryStore()
-        # The open Preferences window, if any. It is a transient window, not one of the application's own
-        # (get_windows() does not list it), so it is tracked here.
-        self.preferences_window = None
+        # The open Preferences dialog, if any (a dialog on the main window, like the welcome guide, not a window of
+        # its own: it stays inside the window and is never taller than it).
+        self.preferences_dialog = None
         # The open welcome guide, if any (a dialog on the main window, not a window of its own).
         self.welcome_dialog = None
         self._create_action("quit", lambda *_: self.quit(), ["<primary>q"])
@@ -174,34 +174,24 @@ class LinguvateApplication(Adw.Application):
         present_ocr_settings(self.props.active_window)
 
     def _open_preferences(self):
-        """Return the Preferences window: the one already open, or a new one."""
-        from .preferences import PreferencesWindow
+        """Return the Preferences dialog: the one already open, or a new one shown over the main window."""
+        from .preferences import PreferencesDialog
 
-        if self.preferences_window is None:
-            prefs = PreferencesWindow(
-                transient_for=self.props.active_window, downloads=self.downloads, history=self.history,
-            )
-            # Forgotten when it is closed, not on "destroy": GTK 4 does not send that signal while this object still
-            # holds the window. The closed window would stay here, and the next "Preferences" would present a window
-            # that is already destroyed, which GTK warns leaves it "in an inconsistent state" (a window that
-            # does not respond).
-            prefs.connect("close-request", self._on_preferences_close_request)
-            self.preferences_window = prefs
-        return self.preferences_window
-
-    def _on_preferences_close_request(self, _window) -> bool:
-        """Forget the Preferences window, so that the next request opens a new one. Does not stop the close."""
-        self.preferences_window = None
-        return False
+        if self.preferences_dialog is None:
+            dialog = PreferencesDialog(downloads=self.downloads, history=self.history)
+            # Forgotten when it is closed, so that the next "Preferences" shows a new one: a closed dialog is not
+            # shown again.
+            dialog.connect("closed", lambda _dialog: setattr(self, "preferences_dialog", None))
+            self.preferences_dialog = dialog
+            dialog.present(self.props.active_window)
+        return self.preferences_dialog
 
     def _on_preferences_action(self, *_args) -> None:
-        self._open_preferences().present()
+        self._open_preferences()
 
     def _on_download_models_action(self, *_args) -> None:
         """Open Preferences with the "Download models" menu expanded and in view."""
-        prefs = self._open_preferences()
-        prefs.show_downloads()
-        prefs.present()
+        self._open_preferences().show_downloads()
 
 
 def main() -> int:

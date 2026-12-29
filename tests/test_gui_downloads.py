@@ -9,7 +9,7 @@
 
 import pytest
 from gui_support import (
-    Adw, AppConfig, Gtk, LLMS, NotEnoughSpaceError, PreferencesWindow, RowState, WHISPERS, capture_toasts,
+    Adw, AppConfig, Gtk, LLMS, NotEnoughSpaceError, PreferencesDialog, RowState, WHISPERS, capture_toasts,
     downloader, env, open_preferences, option_by_key, pump, rows_of, size_label, use_model, walk,
     toast_action, toast_text,
 )
@@ -43,11 +43,11 @@ def test_the_download_menu_can_be_opened_from_the_app_action(env):
     app, _window = env
     app.activate_action("download-models", None)
     pump(0.2)
-    assert app.preferences_window._downloads_group.expander.get_expanded()
+    assert app.preferences_dialog._downloads_group.expander.get_expanded()
     app.activate_action("preferences", None)  # A second request shows the same window.
-    first = app.preferences_window
+    first = app.preferences_dialog
     app.activate_action("download-models", None)
-    assert app.preferences_window is first
+    assert app.preferences_dialog is first
 
 
 def test_asking_to_download_shows_a_confirmation_and_only_confirming_starts_it(env, downloader):
@@ -57,7 +57,7 @@ def test_asking_to_download_shows_a_confirmation_and_only_confirming_starts_it(e
     row._download.emit("clicked")
     pump(0.1)
 
-    dialog = prefs.get_visible_dialog()
+    dialog = window.get_visible_dialog()
     assert isinstance(dialog, Adw.AlertDialog) and "Whisper Large v3 Turbo" in dialog.get_heading()
     assert "mobiuslabsgmbh/faster-whisper-large-v3-turbo" in dialog.get_body() and downloader.calls == []
 
@@ -67,7 +67,7 @@ def test_asking_to_download_shows_a_confirmation_and_only_confirming_starts_it(e
 
     row._download.emit("clicked")
     pump(0.1)
-    prefs.get_visible_dialog().emit("response", "confirm")
+    window.get_visible_dialog().emit("response", "confirm")
     assert pump(1.0, until=lambda: row.state is RowState.DOWNLOADING)
     assert [key for key, _folder in downloader.calls] == ["whisper.large-v3-turbo"]
 

@@ -5,7 +5,7 @@
 
 One download runs at a time, on its own thread, so the user can keep translating while a large model downloads.
 Listeners are called on the interface thread through ``dispatch`` and may touch widgets. The service outlives the
-Preferences window: closing and reopening it shows the download that is still running.
+Preferences dialog: closing and reopening it shows the download that is still running.
 """
 
 from __future__ import annotations
@@ -36,7 +36,7 @@ def use_model(option: ModelOption, path: Path | None = None) -> Path:
     """Select a downloaded model in the saved settings and return the path that was saved.
 
     This is a read-modify-write on the *current* settings file, so it never undoes a change made elsewhere (the
-    Preferences window and the OCR Settings dialog write to the same file).
+    Preferences dialog and the OCR Settings dialog write to the same file).
 
     Args:
         option: The model to select.

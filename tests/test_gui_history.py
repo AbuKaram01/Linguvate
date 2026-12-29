@@ -719,7 +719,7 @@ def test_clearing_from_preferences_asks_first_and_then_deletes_everything(env):
     toasts = capture_toasts(prefs)
     prefs._clear_history_button.emit("clicked")
     pump(0.2)
-    alert = prefs.get_visible_dialog()
+    alert = window.get_visible_dialog()
     assert isinstance(alert, Adw.AlertDialog) and "All 4 saved translations" in alert.get_body()
     alert.emit("response", "cancel")
     pump(0.2)
@@ -727,7 +727,7 @@ def test_clearing_from_preferences_asks_first_and_then_deletes_everything(env):
 
     prefs._clear_history_button.emit("clicked")
     pump(0.2)
-    prefs.get_visible_dialog().emit("response", "confirm")
+    window.get_visible_dialog().emit("response", "confirm")
     pump(0.2)
     assert app.history.count() == 0
     assert prefs._saved_row.get_subtitle() == "Nothing saved yet" and not prefs._clear_history_button.get_sensitive()
@@ -736,8 +736,7 @@ def test_clearing_from_preferences_asks_first_and_then_deletes_everything(env):
 
 def test_preferences_opened_without_a_history_has_the_settings_but_no_saved_row(env):
     app, window = env
-    from linguvate.gui.preferences import PreferencesWindow
+    from linguvate.gui.preferences import PreferencesDialog
 
-    prefs = PreferencesWindow(transient_for=window)
+    prefs = PreferencesDialog()
     assert prefs._history_row.get_active() and not hasattr(prefs, "_saved_row")
-    prefs.destroy()

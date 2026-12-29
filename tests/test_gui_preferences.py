@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 AbuKaram01
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
-"""The Preferences window driven through the real interface (see gui_support.py).
+"""The Preferences dialog driven through the real interface (see gui_support.py).
 
 Covers what it shows of the saved settings, that every change is saved at once without undoing changes made
 elsewhere, and its pickers and confirmations. The model downloads have their own tests (test_gui_downloads.py).
@@ -19,22 +19,25 @@ from gui_support import (
 from linguvate.core.history import MIN_LIMIT
 from linguvate.core.llm_settings import LLM_PARAMS
 from linguvate.core.models import ProcessingDevice
-from linguvate.gui.preferences import PreferencesWindow
+from linguvate.gui.preferences import PreferencesDialog
 
 
 @pytest.fixture
 def prefs(env):
-    """The Preferences window, opened from the application."""
+    """The Preferences dialog, opened from the application."""
     app, window = env
     return open_preferences(app, window)
 
 
 @pytest.fixture
 def bare(env):
-    """Preferences opened without the model downloads or the history (as a window built by itself)."""
-    window = PreferencesWindow()
-    yield window
-    window.destroy()
+    """Preferences shown over the main window, built without the model downloads or the history."""
+    _app, window = env
+    dialog = PreferencesDialog()
+    dialog.present(window)
+    pump(0.1)
+    yield dialog
+    dialog.force_close()
 
 
 def saved() -> AppConfig:
@@ -120,6 +123,7 @@ def test_the_groups_come_in_the_order_the_settings_matter(prefs):
 
 
 def test_without_downloads_or_history_those_parts_are_left_out(bare):
+    assert "Local Models" in groups_of(bare)
     assert "Download Models" not in groups_of(bare)
     assert not hasattr(bare, "_folder_row") and not hasattr(bare, "_saved_row")
     assert not [w for w in walk(bare) if isinstance(w, Adw.ActionRow) and w.get_title() == "Saved translations"]
@@ -167,11 +171,10 @@ def test_every_sampling_setting_has_a_row_with_its_range(prefs):
         )
 
 
-def test_the_history_count_is_shown_and_is_up_to_date_when_the_window_is_looked_at_again(prefs, env):
+def test_the_history_count_is_shown_and_is_up_to_date_when_a_translation_finishes(prefs, env):
     app, _window = env
     assert prefs._saved_row.get_subtitle() == "Nothing saved yet" and not prefs._clear_history_button.get_sensitive()
-    app.history.add("English", "Spanish", "a", "b", model="m", seconds=1.0, now=1_700_000_000.0)
-    prefs.notify("is-active")
+    env[1]._on_translation_done(None, "English", "Spanish", "a", "b", "m", 1.0)
     assert prefs._saved_row.get_subtitle() == "1 saved on this computer"
     assert prefs._clear_history_button.get_sensitive()
 
@@ -330,7 +333,7 @@ def test_the_history_is_cleared_after_the_user_agrees(prefs, env, dialogs):
     app, _window = env
     for number in range(2):
         app.history.add("English", "Spanish", f"a{number}", "b", model="m", seconds=1.0, now=1_700_000_000.0 + number)
-    prefs.notify("is-active")
+    prefs.refresh_history()
     toasts = capture_toasts(prefs)
     prefs._clear_history_button.emit("clicked")
     [(dialog, _parent)] = dialogs.shown
@@ -404,7 +407,7 @@ def test_the_ocr_settings_do_not_open_while_a_text_job_is_running(prefs, env, mo
     assert opened == [] and [toast_text(t) for t in toasts] == ["OCR Settings are unavailable while a job is running."]
 
 
-def test_without_a_window_behind_it_the_ocr_settings_open_and_saved_progress_clears(bare, monkeypatch):
+def test_without_downloads_or_history_the_ocr_settings_open_and_saved_progress_clears(bare, monkeypatch):
     opened = []
     monkeypatch.setattr("linguvate.gui.preferences.present_ocr_settings", opened.append)
     button_in(bare, label="Open").emit("clicked")
@@ -414,21 +417,23 @@ def test_without_a_window_behind_it_the_ocr_settings_open_and_saved_progress_cle
 
 # --- Pickers ---
 
-def test_the_whisper_folder_is_chosen_with_a_folder_picker(prefs, pickers, tmp_path):
+def test_the_whisper_folder_is_chosen_with_a_folder_picker(prefs, pickers, tmp_path, env):
+    _app, window = env
     pickers.picked = str(tmp_path)
     button_in(prefs._whisper_row, tooltip="Browse…").emit("clicked")
     [(kind, title, parent, _dialog)] = pickers.asked
-    assert (kind, title, parent) == ("folder", "Select the Faster-Whisper model directory", prefs)
+    assert (kind, title, parent) == ("folder", "Select the Faster-Whisper model directory", window)
     assert prefs._whisper_row.get_text() == str(tmp_path) and saved().whisper_model_path == str(tmp_path)
 
 
-def test_the_llm_file_is_chosen_with_a_picker_that_offers_gguf_files(prefs, pickers, tmp_path):
+def test_the_llm_file_is_chosen_with_a_picker_that_offers_gguf_files(prefs, pickers, tmp_path, env):
+    _app, window = env
     model = tmp_path / "m.gguf"
     model.write_bytes(b"x")
     pickers.picked = str(model)
     button_in(prefs._llm_row, tooltip="Browse…").emit("clicked")
     [(kind, title, parent, dialog)] = pickers.asked
-    assert (kind, title, parent) == ("file", "Select the LLM .gguf model file", prefs)
+    assert (kind, title, parent) == ("file", "Select the LLM .gguf model file", window)
     [only] = list(dialog.get_filters())
     assert only.get_name() == "GGUF models"
     assert prefs._llm_row.get_text() == str(model) and saved().llm_model_path == str(model)
@@ -446,13 +451,14 @@ def test_a_picker_that_is_dismissed_changes_nothing(prefs, pickers):
     assert saved().whisper_model_path == "before"
 
 
-def test_the_download_folder_is_chosen_with_a_picker_and_applied_at_once(prefs, pickers, tmp_path):
+def test_the_download_folder_is_chosen_with_a_picker_and_applied_at_once(prefs, pickers, tmp_path, env):
+    _app, window = env
     elsewhere = tmp_path / "elsewhere"
     elsewhere.mkdir()
     pickers.picked = str(elsewhere)
     button_in(prefs._folder_row, tooltip="Browse…").emit("clicked")
     [(kind, title, parent, _dialog)] = pickers.asked
-    assert (kind, title, parent) == ("folder", "Select the download folder", prefs)
+    assert (kind, title, parent) == ("folder", "Select the download folder", window)
     assert prefs._folder_row.get_text() == str(elsewhere) and saved().models_dir == str(elsewhere)
 
 
@@ -465,11 +471,11 @@ def test_the_browse_buttons_look_the_same_except_the_one_inside_the_menu(prefs):
     assert [b.has_css_class("flat") for b in (whisper, llm, folder)] == [False, False, True]
 
 
-def test_closing_preferences_forgets_it_so_the_next_request_opens_a_new_window(env):
+def test_closing_preferences_forgets_it_so_the_next_request_opens_a_new_dialog(env):
     app, window = env
     first = open_preferences(app, window)
     first.close()
     pump(0.1)
-    assert app.preferences_window is None  # Not kept: a closed window shown again is "in an inconsistent state".
+    assert app.preferences_dialog is None  # Not kept: a closed dialog is not shown again.
     second = open_preferences(app, window)
     assert second is not first

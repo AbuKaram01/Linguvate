@@ -51,7 +51,7 @@ from linguvate.gui.application import LinguvateApplication  # noqa: E402
 from linguvate.gui.dispatch import run_on_main_thread  # noqa: E402
 from linguvate.gui.formatting import size_label  # noqa: E402
 from linguvate.gui.model_downloads import RowState  # noqa: E402
-from linguvate.gui.preferences import PreferencesWindow  # noqa: E402
+from linguvate.gui.preferences import PreferencesDialog  # noqa: E402
 from linguvate.gui.window import MainWindow  # noqa: E402
 from linguvate.services import DownloadManager, use_model  # noqa: E402
 
@@ -131,21 +131,21 @@ def env(tmp_path, monkeypatch, config_file, downloader):
         opened.destroy()
 
 
-def open_preferences(app, window) -> PreferencesWindow:
-    """Open the Preferences window through the application's action and return it."""
+def open_preferences(app, window) -> PreferencesDialog:
+    """Open the Preferences dialog through the application's action and return it."""
     app.activate_action("preferences", None)
     pump(0.1)
-    assert isinstance(app.preferences_window, PreferencesWindow)
-    return app.preferences_window
+    assert isinstance(app.preferences_dialog, PreferencesDialog)
+    return app.preferences_dialog
 
 
 def rows_of(prefs):
-    """The model rows of a Preferences window, keyed by model key."""
+    """The model rows of a Preferences dialog, keyed by model key."""
     return prefs._downloads_group._rows
 
 
 def capture_toasts(target) -> list:
-    """Collect the toasts sent to an Adw.ToastOverlay or Adw.PreferencesWindow instead of showing them."""
+    """Collect the toasts sent to an Adw.ToastOverlay or Adw.PreferencesDialog instead of showing them."""
     seen: list = []
     target.add_toast = seen.append
     return seen

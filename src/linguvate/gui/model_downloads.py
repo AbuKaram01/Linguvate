@@ -349,7 +349,7 @@ class ModelDownloadGroup(ModelRows, Adw.PreferencesGroup):
     """The "Download Models" group in Preferences.
 
     Args:
-        parent: The Preferences window, which hosts confirmation dialogs and toasts.
+        parent: The Preferences dialog, which hosts confirmation dialogs and toasts.
         downloads: The manager that runs the downloads.
         folder_row: The row for choosing the models folder, shown at the top of the menu.
         on_model_selected: Called after a model was selected, by the user or by a finished download.
@@ -357,7 +357,7 @@ class ModelDownloadGroup(ModelRows, Adw.PreferencesGroup):
 
     def __init__(
         self,
-        parent: Adw.PreferencesWindow,
+        parent: Adw.PreferencesDialog,
         downloads: DownloadManager,
         folder_row: Adw.PreferencesRow,
         on_model_selected: Callable[[], None],
