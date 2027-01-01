@@ -24,9 +24,9 @@ Speech recognition, translation and OCR all run on your computer.
 ## What it does
 
 **Video tab:** Give it a video or a folder and get a subtitle file
-(`.srt` / `.vtt`) in the video's own language, or translated into one or
-several languages at once. An existing `.srt` / `.vtt` file can be
-translated too.
+(`.srt`) in the video's own language, or translated into one or several
+languages at once. An existing `.srt` / `.vtt` file can be translated too;
+the result is always `.srt`.
 
 Subtitle input is cleaned before translation:
 
@@ -136,7 +136,6 @@ linguvate-gui
 |---------|---------|
 | Source language | A specific language, or auto-detect |
 | Target languages | One or several; none means transcribe only |
-| Output format | `.srt` or `.vtt` |
 | Output folder | Next to each input, or one folder mirroring the input tree |
 | Shut down when finished | Turns the computer off after the job ends, with a 60-second countdown to cancel. Applies to that job only |
 | Processing device | `auto` (GPU only if CUDA is found), `cpu`, `gpu` |

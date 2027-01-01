@@ -3,8 +3,8 @@
 
 """Small value types shared by the core pipelines and the GUI.
 
-Holds the enums that describe a job (mode, processing device, output format), the caption record and the single
-function that decides where an output subtitle file is written.
+Holds the enum of the processing device, the caption record and the single function that decides where an output
+subtitle file is written.
 """
 
 from __future__ import annotations
@@ -30,24 +30,10 @@ class ProcessingDevice(Enum):
         return {"auto": "Auto", "cpu": "CPU", "gpu": "GPU"}[self.value]
 
 
-class OutputFormat(Enum):
-    """A supported subtitle file format; the value is the file extension including the leading dot."""
+# Every subtitle file the application writes is SRT, whatever the format of its input.
+OUTPUT_EXTENSION = ".srt"
 
-    SRT = ".srt"
-    VTT = ".vtt"
-
-    @property
-    def extension(self) -> str:
-        """The file extension, including the leading dot."""
-        return self.value
-
-    @property
-    def label(self) -> str:
-        """The upper-case format name without the dot, for display (".srt" becomes "SRT")."""
-        return self.value[1:].upper()
-
-
-# Extensions recognised as subtitle (caption) input files.
+# Extensions recognised as subtitle (caption) input files. WebVTT can be read but is not written.
 SUBTITLE_EXTENSIONS: frozenset[str] = frozenset({".srt", ".vtt"})
 
 
@@ -66,12 +52,12 @@ class Caption:
     text: str
 
 
-def build_output_path(input_path: str, language_code: str, output_format: OutputFormat) -> str:
-    """Return the output subtitle path: the input path with ``_<language_code>`` and the format extension.
+def build_output_path(input_path: str, language_code: str) -> str:
+    """Return the output subtitle path: the input path with ``_<language_code>`` and the ``.srt`` extension.
 
     This is the only place that decides output file names. It is shared by the pipelines, which call it once the
     actual resolved language is known, and by the GUI, which calls it ahead of time where possible to warn before an
     existing file is silently overwritten.
     """
     base, _ = os.path.splitext(input_path)
-    return f"{base}_{language_code}{output_format.extension}"
+    return f"{base}_{language_code}{OUTPUT_EXTENSION}"

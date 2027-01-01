@@ -7,7 +7,7 @@ import codecs
 
 import pytest
 
-from linguvate.core.models import Caption, OutputFormat
+from linguvate.core.models import Caption
 from linguvate.core.subtitle_io import SubtitleFileHandler, decode_subtitle
 
 ARABIC = "مرحبا بالعالم، كيف حالك اليوم؟ أنا بخير والحمد لله. هل تريد أن نذهب إلى السوق؟"
@@ -269,7 +269,27 @@ def test_a_vtt_with_notes_styles_identifiers_and_settings_is_read(tmp_path):
 def test_what_is_saved_is_read_back_the_same(tmp_path):
     handler = SubtitleFileHandler()
     captions = [Caption(1.0, 3.5, "مرحبا"), Caption(4.0, 6.25, "Two\nlines")]
-    for fmt, name in ((OutputFormat.SRT, "out.srt"), (OutputFormat.VTT, "out.vtt")):
-        path = str(tmp_path / name)
-        handler.save(captions, path, fmt, on_progress=lambda _message: None)
-        assert handler.load(path, on_progress=lambda _message: None) == captions
+    path = str(tmp_path / "out.srt")
+    handler.save(captions, path, on_progress=lambda _message: None)
+    assert handler.load(path, on_progress=lambda _message: None) == captions
+
+
+def test_what_is_saved_is_always_srt(tmp_path):
+    messages: list[str] = []
+    path = tmp_path / "out.srt"
+    SubtitleFileHandler().save([Caption(1.0, 3.5, "One")], str(path), on_progress=messages.append)
+    assert path.read_text(encoding="utf-8") == "1\n00:00:01,000 --> 00:00:03,500\nOne\n\n"
+    assert messages == [f"\nSaving SRT subtitles to: {path}"]
+
+
+def test_a_vtt_file_that_is_read_can_be_saved_as_srt(tmp_path):
+    handler = SubtitleFileHandler()
+    captions = load(write(tmp_path, "in.vtt", "WEBVTT\n\n00:01.000 --> 00:03.000\nمرحبا\n"))[0]
+    path = tmp_path / "out.srt"
+    handler.save(captions, str(path), on_progress=lambda _message: None)
+    assert "WEBVTT" not in path.read_text(encoding="utf-8")
+    assert handler.load(str(path), on_progress=lambda _message: None) == captions
+
+
+def test_the_application_has_no_way_to_write_webvtt():
+    assert not hasattr(SubtitleFileHandler, "_write_vtt")

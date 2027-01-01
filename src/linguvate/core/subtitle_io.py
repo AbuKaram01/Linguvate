@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 AbuKaram01
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
-"""Reading and writing of SRT and WebVTT subtitle files.
+"""Reading of SRT and WebVTT subtitle files and writing of SRT files.
 
 Reading is tolerant: the text encoding of a file is detected (``decode_subtitle``) rather than assumed to be UTF-8,
 and malformed cues are skipped and reported instead of failing the whole file. What is read is the words of each cue:
@@ -19,7 +19,7 @@ import re
 import unicodedata
 from typing import Callable
 
-from .models import Caption, OutputFormat
+from .models import Caption
 
 # --- Reading a subtitle file whatever it was saved as ---
 #
@@ -343,10 +343,10 @@ def _report_skipped(skipped: int, on_progress: Callable[[str], None]) -> None:
 
 
 class SubtitleFileHandler:
-    """Reader and writer for SRT and WebVTT subtitle files.
+    """Reader of SRT and WebVTT subtitle files, and writer of SRT files.
 
-    The class keeps no state. The format of a file that is read follows its extension; the format of a file that is
-    written is chosen by the caller.
+    The class keeps no state. The format of a file that is read follows its extension; a file that is written is
+    always SRT.
     """
 
     # --- Public interface ---
@@ -388,23 +388,19 @@ class SubtitleFileHandler:
         self,
         captions: list[Caption],
         output_path: str,
-        fmt: OutputFormat = OutputFormat.SRT,
         on_progress: Callable[[str], None] = print,
     ) -> None:
-        """Write the captions to ``output_path`` as an SRT or WebVTT file (UTF-8).
+        """Write the captions to ``output_path`` as an SRT file (UTF-8).
 
         If writing fails or is interrupted, the temporary file is removed and the exception propagates.
         """
-        on_progress(f"\nSaving {fmt.label} subtitles to: {output_path}")
+        on_progress(f"\nSaving SRT subtitles to: {output_path}")
         # Written to a temporary file and renamed into place, so that a crash or power cut mid-save can never leave a
         # truncated subtitle file (or replace a good existing one with half of a new one).
         tmp_path = output_path + ".part"
         try:
             with open(tmp_path, "w", encoding="utf-8") as fh:
-                if fmt is OutputFormat.VTT:
-                    self._write_vtt(fh, captions)
-                else:
-                    self._write_srt(fh, captions)
+                self._write_srt(fh, captions)
                 fh.flush()
                 os.fsync(fh.fileno())
             os.replace(tmp_path, output_path)
@@ -513,13 +509,6 @@ class SubtitleFileHandler:
         except ValueError:
             return None
 
-    def _write_vtt(self, fh, captions: list[Caption]) -> None:
-        fh.write("WEBVTT\n\n")
-        for index, caption in enumerate(captions, start=1):
-            start = self._format_vtt_time(caption.start)
-            end = self._format_vtt_time(caption.end)
-            fh.write(f"{index}\n{start} --> {end}\n{caption.text.strip()}\n\n")
-
     # --- Time helpers ---
 
     @staticmethod
@@ -529,14 +518,6 @@ class SubtitleFileHandler:
         minutes, seconds = divmod(remainder, 60)
         ms = int((seconds - int(seconds)) * 1000)
         return f"{int(hours):02}:{int(minutes):02}:{int(seconds):02},{ms:03}"
-
-    @staticmethod
-    def _format_vtt_time(total_seconds: float) -> str:
-        """Format a time in seconds as ``HH:MM:SS.mmm``; WebVTT uses a dot, not a comma, before the milliseconds."""
-        hours, remainder = divmod(total_seconds, 3600)
-        minutes, seconds = divmod(remainder, 60)
-        ms = int((seconds - int(seconds)) * 1000)
-        return f"{int(hours):02}:{int(minutes):02}:{int(seconds):02}.{ms:03}"
 
     @staticmethod
     def _seconds(hours: str, minutes: str, seconds: str, fraction: str) -> float:

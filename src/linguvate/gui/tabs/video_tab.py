@@ -26,7 +26,7 @@ from ...config import AppConfig
 from ...core import engines, power
 from ...core.checkpoint import JobStore, ResumeReport
 from ...core.languages import Language, available_language_names, resolve_language, speech_language_names
-from ...core.models import SUBTITLE_EXTENSIONS, OutputFormat
+from ...core.models import OUTPUT_EXTENSION, SUBTITLE_EXTENSIONS
 from ...core.pipelines import LIVE_LINE_PREFIX, BatchPipeline, OutputNames, batch_output_path
 from ...core.ui_state import VideoState
 from ..formatting import resume_summary, short_error, video_done_notice
@@ -120,7 +120,6 @@ class _JobPlan:
         input_root: Folder the inputs are relative to; with an output folder, its structure is mirrored there.
         source_lang: The spoken language, or None to auto-detect it.
         target_langs: The languages to translate into; empty when the job only transcribes.
-        output_format: Subtitle format to write.
         output_dir: Folder for the output files, or None to write each next to its input.
     """
 
@@ -128,7 +127,6 @@ class _JobPlan:
     input_root: str
     source_lang: Language | None
     target_langs: list[Language]
-    output_format: OutputFormat
     output_dir: str | None
 
     def expected_outputs(self) -> list[str]:
@@ -144,7 +142,7 @@ class _JobPlan:
         codes = self._output_language_codes()
         for input_path in self.input_paths:
             for code in codes:
-                path = batch_output_path(input_path, code, self.output_format, self.output_dir, self.input_root)
+                path = batch_output_path(input_path, code, self.output_dir, self.input_root)
                 expected.append(names.claim(input_path, path))
         return expected
 
@@ -166,7 +164,7 @@ class _JobPlan:
             self.source_lang.whisper_code if self.source_lang else None,
             [t.whisper_code for t in self.target_langs],
             config.llm_model_path, config.whisper_model_path,
-            self.output_format.extension, self.output_dir, self.input_root,
+            OUTPUT_EXTENSION, self.output_dir, self.input_root,
             use_partial_transcripts=config.resume_transcription,
         )
 
@@ -177,7 +175,7 @@ class _JobPlan:
         """
         def factory(on_progress, on_percent, cancel):
             return BatchPipeline(
-                self.input_paths, self.source_lang, self.target_langs, self.output_format, config,
+                self.input_paths, self.source_lang, self.target_langs, config,
                 output_dir=self.output_dir, input_root=self.input_root,
                 on_progress=on_progress, on_percent=on_percent, cancel=cancel,
             )
@@ -307,8 +305,6 @@ class VideoTabView(Adw.Bin):
         )
         self._options_group.add(self._mode_row)
         self._add_language_rows(self._options_group)
-        self._format_row = combo_row("Output format", ["SRT (.srt)", "VTT (.vtt)"], 0, self._on_state_changed)
-        self._options_group.add(self._format_row)
         self._options_group.add(self._build_output_dir_row())
         return self._options_group
 
@@ -504,7 +500,6 @@ class VideoTabView(Adw.Bin):
             mode="translate" if self._translating() else "transcribe",
             source_language=self._source_picker.get_selected(),
             target_languages=self._target_picker.get_selected(),
-            output_format="srt" if self._format_row.get_selected() == 0 else "vtt",
             output_dir=self._output_dir_path or "",
         )
 
@@ -519,7 +514,6 @@ class VideoTabView(Adw.Bin):
             self._source_picker.set_selected(state.source_language)
         # Language names the picker does not know are ignored.
         self._target_picker.set_selected(state.target_languages)
-        self._format_row.set_selected(1 if state.output_format == "vtt" else 0)
         if state.output_dir and os.path.isdir(state.output_dir):
             self._show_output_dir(state.output_dir)
         path = state.input_path
@@ -587,7 +581,6 @@ class VideoTabView(Adw.Bin):
             input_root=path if batch else os.path.dirname(path),
             source_lang=source_lang,
             target_langs=target_langs,
-            output_format=OutputFormat.SRT if self._format_row.get_selected() == 0 else OutputFormat.VTT,
             output_dir=self._output_dir_path,
         )
 

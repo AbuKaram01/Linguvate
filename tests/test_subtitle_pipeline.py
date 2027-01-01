@@ -10,7 +10,6 @@ import pytest
 
 from linguvate.config import AppConfig
 from linguvate.core.languages import LANGUAGES
-from linguvate.core.models import OutputFormat
 
 ARABIC_SRT = "1\n00:00:01,000 --> 00:00:03,000\nمرحبا بالعالم\n\n2\n00:00:04,000 --> 00:00:06,500\nكيف حالك اليوم؟\n\n"
 
@@ -22,11 +21,11 @@ def write(tmp_path, name, text, encoding="utf-8"):
     return str(path)
 
 
-def run_job(pipelines, path, source, targets, fmt=OutputFormat.SRT):
+def run_job(pipelines, path, source, targets):
     """Run a BatchPipeline on the file at ``path``; ``source`` and ``targets`` are language codes. Return its log."""
     log: list[str] = []
     pipelines.BatchPipeline(
-        [path], LANGUAGES[source] if source else None, [LANGUAGES[code] for code in targets], fmt, AppConfig(),
+        [path], LANGUAGES[source] if source else None, [LANGUAGES[code] for code in targets], AppConfig(),
         on_progress=log.append,
     ).run()
     return log
@@ -58,9 +57,10 @@ def test_the_same_file_with_the_language_left_on_auto_detect_is_read_right_first
 
 def test_a_utf_16_vtt_file_is_translated_into_two_languages(pipelines, tmp_path):
     path = write(tmp_path, "talk.vtt", "WEBVTT\n\n00:01.000 --> 00:03.000\nمرحبا بالعالم\n", "utf-16")
-    run_job(pipelines, path, "ar", ["en", "fr"], OutputFormat.VTT)
-    assert "[en] مرحبا بالعالم" in (tmp_path / "talk_en.vtt").read_text(encoding="utf-8")
-    assert "[fr] مرحبا بالعالم" in (tmp_path / "talk_fr.vtt").read_text(encoding="utf-8")
+    run_job(pipelines, path, "ar", ["en", "fr"])
+    assert "[en] مرحبا بالعالم" in (tmp_path / "talk_en.srt").read_text(encoding="utf-8")
+    assert "[fr] مرحبا بالعالم" in (tmp_path / "talk_fr.srt").read_text(encoding="utf-8")
+    assert not list(tmp_path.glob("*_en.vtt")) and not list(tmp_path.glob("*_fr.vtt"))
 
 
 RUSSIAN_SRT = "1\n00:00:01,000 --> 00:00:03,000\nПривет, мир! Как у тебя дела сегодня?\n\n"
@@ -93,7 +93,7 @@ def test_a_file_with_nothing_readable_fails_the_job_with_a_reason(pipelines, tmp
     log: list[str] = []
     with pytest.raises(ValueError, match="No file in the batch produced any usable captions"):
         pipelines.BatchPipeline(
-            [str(path)], LANGUAGES["ar"], [LANGUAGES["en"]], OutputFormat.SRT, AppConfig(), on_progress=log.append,
+            [str(path)], LANGUAGES["ar"], [LANGUAGES["en"]], AppConfig(), on_progress=log.append,
         ).run()
     assert any("couldn't parse any cues from the SRT file" in line for line in log)
 
@@ -119,8 +119,8 @@ YOUTUBE_AUTOMATIC = (
 
 
 def test_the_automatic_captions_of_youtube_are_translated_one_line_at_a_time_without_their_tags(pipelines, tmp_path):
-    run_job(pipelines, write(tmp_path, "talk.en.vtt", YOUTUBE_AUTOMATIC), "en", ["ar"], OutputFormat.VTT)
-    output = (tmp_path / "talk.en_ar.vtt").read_text(encoding="utf-8")
+    run_job(pipelines, write(tmp_path, "talk.en.vtt", YOUTUBE_AUTOMATIC), "en", ["ar"])
+    output = (tmp_path / "talk.en_ar.srt").read_text(encoding="utf-8")
     assert output.count("-->") == 2                                   # four cues in the file, two lines in them
     assert "[ar] hello world this is" in output and "[ar] a test video" in output
     assert "<" not in output.replace("-->", "")                         # no tag of the original is in the output
@@ -128,7 +128,7 @@ def test_the_automatic_captions_of_youtube_are_translated_one_line_at_a_time_wit
 
 def test_a_cue_of_two_lines_is_translated_as_one_and_written_back_as_two_lines(pipelines, tmp_path):
     content = "WEBVTT\n\n00:01.000 --> 00:03.000\n<i>Where are you going</i>\n<b>so early?</b>\n"
-    run_job(pipelines, write(tmp_path, "two.vtt", content), "en", ["ar"], OutputFormat.VTT)
-    output = (tmp_path / "two_ar.vtt").read_text(encoding="utf-8")
+    run_job(pipelines, write(tmp_path, "two.vtt", content), "en", ["ar"])
+    output = (tmp_path / "two_ar.srt").read_text(encoding="utf-8")
     assert "[ar] Where are you going\nso early?" in output.replace("\r\n", "\n")
     assert "<i>" not in output and "<b>" not in output

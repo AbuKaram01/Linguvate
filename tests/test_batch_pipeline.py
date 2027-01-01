@@ -21,7 +21,7 @@ from linguvate.core.cancel import CancelToken, OperationCancelled
 from linguvate.core.checkpoint import JobStore, TRANSCRIPT_UNIT, model_signature, unit_header
 from linguvate.core.languages import LANGUAGES
 from linguvate.core.llm_settings import sampling_from_config
-from linguvate.core.models import Caption, OutputFormat
+from linguvate.core.models import Caption
 
 LATER_THAN_A_MONTH = 31 * 86400
 SAVED = "Using the saved transcription (4 segments, English) — skipping speech recognition."
@@ -58,7 +58,7 @@ def build(pipelines, inputs, source, targets, config, store, **more):
     percents: list[float] = []
     pipeline = pipelines.BatchPipeline(
         inputs, LANGUAGES[source] if source else None, [LANGUAGES[code] for code in targets],
-        more.pop("fmt", OutputFormat.SRT), config, on_progress=log.append, on_percent=percents.append,
+        config, on_progress=log.append, on_percent=percents.append,
         store=store, **more,
     )
     return pipeline, log, percents
@@ -152,10 +152,11 @@ def test_a_video_can_be_transcribed_without_translating_it(pipelines, fakes, sto
     assert store.count_files() == 0
 
 
-def test_the_output_can_be_in_another_folder_and_format(pipelines, fakes, store, config, tmp_path):
+def test_the_output_can_be_in_another_folder(pipelines, fakes, store, config, tmp_path):
     out = tmp_path / "out"
-    run(pipelines, [video(tmp_path)], "en", ["ar"], config, store, fmt=OutputFormat.VTT, output_dir=str(out))
-    assert read(out / "talk_ar.vtt").startswith("WEBVTT")
+    run(pipelines, [video(tmp_path)], "en", ["ar"], config, store, output_dir=str(out))
+    assert "-->" in read(out / "talk_ar.srt") and not read(out / "talk_ar.srt").startswith("WEBVTT")
+    assert not list(out.glob("*.vtt"))
 
 
 def test_the_output_folder_can_mirror_the_folders_of_a_course(pipelines, fakes, store, config, tmp_path):
@@ -261,21 +262,21 @@ def test_names_are_given_out_to_the_first_input_that_asks_and_kept_for_it(pipeli
 def test_where_an_output_goes_is_decided_by_one_rule_the_window_can_ask_too(pipelines, tmp_path):
     resolve_batch_output_path = pipelines.resolve_batch_output_path
     mp4 = str(tmp_path / "course" / "week1" / "a.mp4")
-    assert resolve_batch_output_path(mp4, "ar", OutputFormat.SRT) == str(tmp_path / "course" / "week1" / "a_ar.srt")
-    flat = resolve_batch_output_path(mp4, "ar", OutputFormat.VTT, output_dir=str(tmp_path / "out"))
-    assert flat == str(tmp_path / "out" / "a_ar.vtt") and (tmp_path / "out").is_dir()
+    assert resolve_batch_output_path(mp4, "ar") == str(tmp_path / "course" / "week1" / "a_ar.srt")
+    flat = resolve_batch_output_path(mp4, "ar", output_dir=str(tmp_path / "out"))
+    assert flat == str(tmp_path / "out" / "a_ar.srt") and (tmp_path / "out").is_dir()
     mirrored = resolve_batch_output_path(
-        mp4, "ar", OutputFormat.SRT, output_dir=str(tmp_path / "out2"), input_root=str(tmp_path / "course"),
+        mp4, "ar", output_dir=str(tmp_path / "out2"), input_root=str(tmp_path / "course"),
     )
     assert mirrored == str(tmp_path / "out2" / "week1" / "a_ar.srt") and (tmp_path / "out2" / "week1").is_dir()
 
 
 def test_asking_where_an_output_goes_creates_no_folder(pipelines, tmp_path):
     mp4 = str(tmp_path / "course" / "week1" / "a.mp4")
-    flat = pipelines.batch_output_path(mp4, "ar", OutputFormat.VTT, output_dir=str(tmp_path / "out"))
-    assert flat == str(tmp_path / "out" / "a_ar.vtt")
+    flat = pipelines.batch_output_path(mp4, "ar", output_dir=str(tmp_path / "out"))
+    assert flat == str(tmp_path / "out" / "a_ar.srt")
     mirrored = pipelines.batch_output_path(
-        mp4, "ar", OutputFormat.SRT, output_dir=str(tmp_path / "out2"), input_root=str(tmp_path / "course"),
+        mp4, "ar", output_dir=str(tmp_path / "out2"), input_root=str(tmp_path / "course"),
     )
     assert mirrored == str(tmp_path / "out2" / "week1" / "a_ar.srt")
     assert not (tmp_path / "out").exists() and not (tmp_path / "out2").exists()

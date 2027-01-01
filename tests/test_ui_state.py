@@ -28,7 +28,7 @@ def a_busy_state() -> UiState:
         tab="text",
         video=VideoState(
             batch=True, input_path="/home/me/courses/python", mode="translate", source_language="English",
-            target_languages=["Arabic", "French"], output_format="vtt", output_dir="/home/me/subs",
+            target_languages=["Arabic", "French"], output_dir="/home/me/subs",
         ),
         text=TextState(
             source_language="Arabic", target_language="English", input_text="مرحبا بالعالم", output_text="Hello world",
@@ -179,7 +179,14 @@ def test_a_file_from_before_a_setting_existed_still_loads(store):
     store.path.parent.mkdir(parents=True)
     store.path.write_text(json.dumps({"tab": "text", "video": {"batch": True}}), encoding="utf-8")
     state = store.load()
-    assert state.tab == "text" and state.video.batch is True and state.video.output_format == "srt"
+    assert state.tab == "text" and state.video.batch is True and state.video.output_dir == ""
+
+
+def test_a_file_from_before_the_output_format_was_removed_still_loads(store):
+    store.path.parent.mkdir(parents=True)
+    store.path.write_text(json.dumps({"video": {"batch": True, "output_format": "vtt"}}), encoding="utf-8")
+    state = store.load()
+    assert state.video.batch is True and not hasattr(state.video, "output_format")
 
 
 # --- Values brought inside what the interface can use ---
@@ -200,10 +207,10 @@ def test_a_window_size_outside_sensible_bounds_is_pulled_inside(store, width, he
 def test_names_that_are_not_choices_fall_back_to_the_defaults(store):
     store.path.parent.mkdir(parents=True)
     store.path.write_text(json.dumps({
-        "tab": "settings", "video": {"mode": "dub", "output_format": "ass"},
+        "tab": "settings", "video": {"mode": "dub"},
     }), encoding="utf-8")
     state = store.load()
-    assert state.tab == "video" and state.video.mode == "transcribe" and state.video.output_format == "srt"
+    assert state.tab == "video" and state.video.mode == "transcribe"
 
 
 def test_text_and_lists_are_kept_to_a_sane_length(store):

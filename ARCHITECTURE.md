@@ -39,7 +39,7 @@ src/linguvate/
 | `llm_safety.py` | Prompt-injection defenses shared by both engines |
 | `llm_loader.py`, `llm_settings.py` | GGUF loading, sampling settings |
 | `native_backend.py` | Loads llama.cpp's CPU backend that suits the processor (see below) |
-| `subtitle_io.py` | Tolerant SRT/VTT reading, atomic writing |
+| `subtitle_io.py` | Tolerant SRT/VTT reading, atomic SRT writing |
 | `checkpoint.py` | Saved progress and resume |
 | `ocr.py`, `ocr_options.py` | Tesseract runner and its settings |
 | `ascii_paths.py` | Keeps non-ASCII paths away from `tesseract.exe` |

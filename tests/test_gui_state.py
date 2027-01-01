@@ -127,7 +127,6 @@ def test_the_video_tab_comes_back_as_it_was_left(env, tmp_path):
     tab._mode_row.set_selected(1)
     tab._source_picker.set_selected("English")
     tab._target_picker.set_selected(["Arabic", "French"])
-    tab._format_row.set_selected(1)
     tab._show_file(str(video))
     tab._show_output_dir(str(subtitles))
 
@@ -135,7 +134,6 @@ def test_the_video_tab_comes_back_as_it_was_left(env, tmp_path):
     assert tab._mode_row.get_selected() == 1 and tab._target_row.get_visible()
     assert tab._source_picker.get_selected() == "English"
     assert tab._target_picker.get_selected() == ["Arabic", "French"]
-    assert tab._format_row.get_selected() == 1
     assert tab._selected_path == str(video)
     assert tab._input_row.get_title() == "lecture 1.mp4" and tab._input_row.get_subtitle() == str(video)
     assert tab._output_dir_path == str(subtitles) and tab._output_dir_clear_button.get_visible()
@@ -181,12 +179,12 @@ def test_a_folder_that_has_gone_is_not_restored(env, tmp_path):
 def test_a_language_the_picker_does_not_offer_is_ignored_and_the_rest_still_restored(env):
     app, window = env
     write_state(app, UiState(video=VideoState(
-        mode="translate", source_language="Klingon", target_languages=["Arabic", "Klingon"], output_format="vtt",
+        mode="translate", source_language="Klingon", target_languages=["Arabic", "Klingon"],
     )))
     tab = MainWindow(application=app)._video_tab
     assert tab._source_picker.get_selected() == "Auto-detect"  # The default.
     assert tab._target_picker.get_selected() == ["Arabic"]
-    assert tab._mode_row.get_selected() == 1 and tab._format_row.get_selected() == 1
+    assert tab._mode_row.get_selected() == 1
 
 
 def test_a_source_language_whisper_cannot_hear_is_not_restored_on_the_video_tab(env):
@@ -377,14 +375,13 @@ def test_the_state_is_saved_even_if_the_window_is_closed_while_a_job_is_stopping
 
 @pytest.mark.parametrize("act", [
     lambda tab, tmp: tab._mode_row.set_selected(1),
-    lambda tab, tmp: tab._format_row.set_selected(1),
     lambda tab, tmp: tab._source_picker.emit("language-selected", "English"),
     lambda tab, tmp: tab._target_picker._checks["Arabic"].set_active(True),
     lambda tab, tmp: tab._show_file(str(tmp / "a.mp4")),
     lambda tab, tmp: tab._show_folder(str(tmp)),
     lambda tab, tmp: tab._show_output_dir(str(tmp)),
     lambda tab, tmp: tab._on_clear_output_dir(None),
-], ids=["mode", "format", "source", "target", "file", "folder", "output folder", "clear output folder"])
+], ids=["mode", "source", "target", "file", "folder", "output folder", "clear output folder"])
 def test_every_choice_on_the_video_tab_is_announced(env, tmp_path, act):
     _app, window = env
     tab = window._video_tab

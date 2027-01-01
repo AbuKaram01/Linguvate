@@ -22,7 +22,7 @@ from .hardware import resolve_llm_gpu_layers, resolve_whisper_device
 from .languages import LANGUAGES, Language, detect_language_from_text
 from .live_progress import LIVE_LINE_PREFIX, progress_bar_line
 from .llm_settings import sampling_from_config
-from .models import Caption, OutputFormat, SUBTITLE_EXTENSIONS, build_output_path
+from .models import OUTPUT_EXTENSION, SUBTITLE_EXTENSIONS, Caption, build_output_path
 from .subtitle_io import SubtitleFileHandler
 from .transcription import TranscriptionEngine, load_whisper_model, plan_resume
 from .translation import TranslationEngine, load_llm
@@ -95,7 +95,6 @@ class BatchPipeline:
         input_paths: Video and/or subtitle files to process.
         source_lang: Language of the inputs, or None to detect it.
         target_langs: Languages to translate into; empty for transcribe-only.
-        output_format: Subtitle format of the files written.
         config: Application settings (model paths, device, threads, sampling).
         output_dir: Folder for the outputs, or None to write each output next to its input.
         input_root: Folder whose structure is mirrored below ``output_dir``; None for a flat output folder.
@@ -110,7 +109,6 @@ class BatchPipeline:
         input_paths: list[str],
         source_lang: Optional[Language],
         target_langs: list[Language],
-        output_format: OutputFormat,
         config: AppConfig,
         output_dir: Optional[str] = None,
         input_root: Optional[str] = None,
@@ -130,7 +128,6 @@ class BatchPipeline:
         self._input_paths = input_paths
         self._source_lang = source_lang
         self._target_langs = target_langs
-        self._output_format = output_format
         self._config = config
         self._output_dir = output_dir
         self._input_root = input_root
@@ -182,7 +179,7 @@ class BatchPipeline:
         # No translation model is involved (and _llm_sig is None) when only transcribing.
         return unit_header(
             input_path, self._src_code, unit_code, self._llm_sig,
-            self._output_format.extension, self._output_dir, self._input_root,
+            OUTPUT_EXTENSION, self._output_dir, self._input_root,
         )
 
     def _already_done(self, input_path: str, unit_code: str) -> Optional[str]:
@@ -372,7 +369,7 @@ class BatchPipeline:
         for index, (input_path, captions, source_lang) in enumerate(per_file):
             _check_cancel(self._cancel)
             output_path = self._resolve_output_path(input_path, source_lang.whisper_code)
-            self._subtitle_handler.save(captions, output_path, self._output_format, on_progress=self.on_progress)
+            self._subtitle_handler.save(captions, output_path, on_progress=self.on_progress)
             self._store.mark_done(input_path, self._header(input_path, TRANSCRIPT_UNIT), output_path)
             self.on_percent((self._pre_done_units + index + 1) / total)
 
@@ -424,7 +421,7 @@ class BatchPipeline:
         self._translate_captions(input_path, captions_copy, source_lang, target_lang, llm)
 
         output_path = self._resolve_output_path(input_path, code)
-        self._subtitle_handler.save(captions_copy, output_path, self._output_format, on_progress=self.on_progress)
+        self._subtitle_handler.save(captions_copy, output_path, on_progress=self.on_progress)
         self._store.mark_done(input_path, self._header(input_path, code), output_path)
         self._store.drop_journal(input_path, code)
 
@@ -511,8 +508,7 @@ class BatchPipeline:
     def _resolve_output_path(self, input_path: str, language_code: str) -> str:
         """Return the output path for an input, made unique within the batch, and report a changed name."""
         wanted = resolve_batch_output_path(
-            input_path, language_code, self._output_format,
-            output_dir=self._output_dir, input_root=self._input_root,
+            input_path, language_code, output_dir=self._output_dir, input_root=self._input_root,
         )
         path = self._names.claim(input_path, wanted)
         if path != wanted:
@@ -526,7 +522,6 @@ class BatchPipeline:
 def batch_output_path(
     input_path: str,
     language_code: str,
-    output_format: OutputFormat,
     output_dir: Optional[str] = None,
     input_root: Optional[str] = None,
 ) -> str:
@@ -540,25 +535,23 @@ def batch_output_path(
         input_path: The video or subtitle file being processed.
         language_code: Language code of the output (the code of the target language, or of the source language
             when only transcribing).
-        output_format: Subtitle format of the output.
         output_dir: Folder for the output, or None to place it next to the input.
         input_root: Folder whose structure is mirrored below ``output_dir``; None for a flat output folder.
     """
     if output_dir is None:
-        return build_output_path(input_path, language_code, output_format)
+        return build_output_path(input_path, language_code)
 
     if input_root:
         rel = os.path.relpath(input_path, input_root)
     else:
         rel = os.path.basename(input_path)
     rel_base, _ = os.path.splitext(rel)
-    return os.path.join(output_dir, f"{rel_base}_{language_code}{output_format.extension}")
+    return os.path.join(output_dir, f"{rel_base}_{language_code}{OUTPUT_EXTENSION}")
 
 
 def resolve_batch_output_path(
     input_path: str,
     language_code: str,
-    output_format: OutputFormat,
     output_dir: Optional[str] = None,
     input_root: Optional[str] = None,
 ) -> str:
@@ -571,11 +564,10 @@ def resolve_batch_output_path(
     Args:
         input_path: The video or subtitle file being processed.
         language_code: Language code of the output.
-        output_format: Subtitle format of the output.
         output_dir: Folder for the output, or None to place it next to the input.
         input_root: Folder whose structure is mirrored below ``output_dir``; None for a flat output folder.
     """
-    out_path = batch_output_path(input_path, language_code, output_format, output_dir, input_root)
+    out_path = batch_output_path(input_path, language_code, output_dir, input_root)
     if output_dir is not None:
         os.makedirs(os.path.dirname(out_path), exist_ok=True)
     return out_path

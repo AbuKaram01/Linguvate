@@ -33,7 +33,6 @@ STATE_FILE_NAME = "state.json"
 
 TABS = ("video", "text")
 VIDEO_MODES = ("transcribe", "translate")
-OUTPUT_FORMATS = ("srt", "vtt")
 
 DEFAULT_WINDOW_WIDTH = 760
 DEFAULT_WINDOW_HEIGHT = 720
@@ -71,7 +70,6 @@ class VideoState:
         mode: One of VIDEO_MODES.
         source_language: A name from the language picker; empty means nothing is remembered.
         target_languages: Names of the chosen target languages.
-        output_format: One of OUTPUT_FORMATS.
         output_dir: Folder for the output files; empty means next to each input file.
     """
 
@@ -80,7 +78,6 @@ class VideoState:
     mode: str = "transcribe"
     source_language: str = ""
     target_languages: list[str] = field(default_factory=list)
-    output_format: str = "srt"
     output_dir: str = ""
 
 
@@ -288,7 +285,6 @@ def _clean(state: UiState) -> UiState:
             mode=_choice(video.mode, VIDEO_MODES, "transcribe"),
             source_language=video.source_language[:MAX_PATH_CHARS],
             target_languages=list(dict.fromkeys(video.target_languages))[:MAX_LANGUAGES],
-            output_format=_choice(video.output_format, OUTPUT_FORMATS, "srt"),
             output_dir=video.output_dir[:MAX_PATH_CHARS],
         ),
         text=TextState(

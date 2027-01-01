@@ -19,7 +19,6 @@ from linguvate.core import engines
 from linguvate.core.cancel import OperationCancelled
 from linguvate.core.checkpoint import JobStore, ResumeReport, UnitStatus
 from linguvate.core.languages import language_for_code
-from linguvate.core.models import OutputFormat
 from linguvate.gui.tabs import video_tab
 
 HINT = "A video, a subtitle file (.srt / .vtt) or a folder with several of them. You can also drop one here."
@@ -38,9 +37,9 @@ def pipelines(monkeypatch):
     stand_in = SimpleNamespace(made=made, run=lambda pipeline: None)
 
     class FakePipeline:
-        def __init__(self, input_paths, source_lang, target_langs, output_format, config, **kwargs):
+        def __init__(self, input_paths, source_lang, target_langs, config, **kwargs):
             self.input_paths, self.source_lang, self.target_langs = input_paths, source_lang, target_langs
-            self.output_format, self.config, self.kwargs = output_format, config, kwargs
+            self.config, self.kwargs = config, kwargs
             made.append(self)
 
         def run(self):
@@ -111,8 +110,10 @@ def test_the_form_opens_with_these_rows_and_buttons(tab):
     ]
     assert tab._source_row.get_title() == "Source language" and tab._source_picker.get_selected() == "Auto-detect"
     assert tab._target_row.get_title() == "Target language(s)" and not tab._target_row.get_visible()
-    assert tab._format_row.get_title() == "Output format" and tab._format_row.get_selected() == 0
-    assert [tab._format_row.get_model().get_string(i) for i in range(2)] == ["SRT (.srt)", "VTT (.vtt)"]
+    assert not hasattr(tab, "_format_row")
+    assert [w.get_title() for w in walk(tab._options_group) if isinstance(w, Adw.ActionRow)] == [
+        "Mode", "Source language", "Target language(s)", "Output folder",
+    ]
     assert (tab._output_dir_row.get_title(), tab._output_dir_row.get_subtitle()) == ("Output folder", SAME_FOLDER)
     assert tab._output_dir_button.get_label() == "Choose…"
     clear = tab._output_dir_clear_button
@@ -249,11 +250,9 @@ def test_clear_keeps_the_options_as_they_were_set(tab, video):
     tab._show_file(str(video))
     tab._mode_row.set_selected(1)
     tab._target_picker.set_selected(["Arabic"])
-    tab._format_row.set_selected(1)
     tab._clear_button.emit("clicked")
     tab._show_file(str(video))
     assert tab._mode_row.get_selected() == 1 and tab._target_picker.get_selected() == ["Arabic"]
-    assert tab._format_row.get_selected() == 1
 
 
 def test_clear_cannot_be_pressed_while_a_job_runs(tab, video, tmp_path, gate):
@@ -464,7 +463,6 @@ def test_start_hands_the_form_to_the_pipeline(tab, video, tmp_path, pipelines):
     tab._mode_row.set_selected(1)
     tab._source_picker.set_selected("English")
     tab._target_picker.set_selected(["Spanish", "French"])
-    tab._format_row.set_selected(1)
     tab._show_output_dir(str(out))
     run_job(tab)
 
@@ -472,7 +470,6 @@ def test_start_hands_the_form_to_the_pipeline(tab, video, tmp_path, pipelines):
     assert pipeline.input_paths == [str(video)]
     assert pipeline.source_lang.whisper_code == "en"
     assert [t.whisper_code for t in pipeline.target_langs] == ["fr", "es"]  # the order the picker lists them
-    assert pipeline.output_format is OutputFormat.VTT
     assert pipeline.config.llm_model_path == AppConfig.load().llm_model_path
     assert pipeline.kwargs["output_dir"] == str(out) and pipeline.kwargs["input_root"] == str(tmp_path)
     assert {"on_progress", "on_percent", "cancel"} <= set(pipeline.kwargs)
@@ -483,7 +480,7 @@ def test_transcribing_with_the_defaults_has_no_known_language_and_no_targets(tab
     tab._show_file(str(video))
     run_job(tab)
     pipeline, = pipelines.made
-    assert (pipeline.source_lang, pipeline.target_langs, pipeline.output_format) == (None, [], OutputFormat.SRT)
+    assert (pipeline.source_lang, pipeline.target_langs) == (None, [])
     assert pipeline.kwargs["output_dir"] is None
 
 
@@ -529,10 +526,9 @@ def test_the_store_is_asked_about_exactly_this_job(tab, video, tmp_path, pipelin
     tab._mode_row.set_selected(1)
     tab._source_picker.set_selected("English")
     tab._target_picker.set_selected(["Spanish"])
-    tab._format_row.set_selected(1)
     run_job(tab)
     (args, kwargs), = store.scans
-    assert args == ([str(video)], "en", ["es"], saved.llm_model_path, saved.whisper_model_path, ".vtt",
+    assert args == ([str(video)], "en", ["es"], saved.llm_model_path, saved.whisper_model_path, ".srt",
                     None, str(tmp_path))
     assert kwargs == {"use_partial_transcripts": saved.resume_transcription}
 
@@ -734,7 +730,6 @@ def test_predicting_the_outputs_for_the_warning_creates_no_output_folder(tmp_pat
         input_root=str(tmp_path),
         source_lang=language_for_code("en"),
         target_langs=[language_for_code("es")],
-        output_format=OutputFormat.SRT,
         output_dir=str(tmp_path / "out"),
     )
     assert plan.expected_outputs() == [str(tmp_path / "out" / "lecture_es.srt")]
@@ -1108,3 +1103,28 @@ def test_the_countdown_ends_quietly_when_its_window_is_gone(tab, video, tmp_path
     tab._shutdown_dialog.emit("closed")
     assert tab._shutdown_dialog is None and tab._shutdown_timer == 0
     assert tab._on_shutdown_tick() is GLib.SOURCE_REMOVE and powered.calls == 0
+
+
+# --- Subtitles are always written as SRT ---
+
+def test_there_is_no_choice_of_output_format_any_more(tab, video):
+    tab._show_file(str(video))
+    titles = [row.get_title() for row in walk(tab) if isinstance(row, (Adw.ActionRow, Adw.ComboRow))]
+    assert "Output format" not in titles
+
+
+def test_a_vtt_file_chosen_by_the_user_is_still_translated_and_the_result_is_srt(tab, tmp_path, pipelines):
+    ready_models(tmp_path)
+    subtitles = tmp_path / "talk.en.vtt"
+    subtitles.write_bytes(b"x")
+    tab._show_file(str(subtitles))
+    tab._mode_row.set_selected(1)
+    tab._source_picker.set_selected("English")
+    tab._target_picker.set_selected(["Spanish"])
+    plan = tab._plan_job(AppConfig.load())
+    assert plan.input_paths == [str(subtitles)]
+    assert plan.expected_outputs() == [str(tmp_path / "talk.en_es.srt")]
+
+
+def test_the_choose_hint_still_says_that_vtt_files_can_be_given(tab):
+    assert ".vtt" in video_tab._CHOOSE_HINT and ".srt" in video_tab._CHOOSE_HINT
