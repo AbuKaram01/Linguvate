@@ -37,6 +37,7 @@ _HISTORY_LIMIT_CHOICES_MAX = 10_000     # The most the spin button offers; a han
 # Scrolling to the download group: the space in pixels kept above it, then the retry interval and the number of
 # attempts (about two seconds in all) while the dialog is not laid out yet.
 # The size the dialog asks for; libadwaita makes it smaller when the main window is smaller, so it never sticks out.
+_NO_FORGETTING_WHILE_RUNNING = "Can’t forget the last choices while a job is running."
 _DIALOG_WIDTH = 560
 _DIALOG_HEIGHT = 720
 _SCROLL_MARGIN = 12
@@ -124,6 +125,7 @@ class PreferencesDialog(Adw.PreferencesDialog):
         self._add_notifications_group(page)
         self._add_history_group(page)
         self._add_video_history_group(page)
+        self._add_remembered_choices_group(page)
         self._add_sampling_group(page)
         self._add_saved_progress_group(page)
         self._add_ocr_group(page)
@@ -251,6 +253,17 @@ class PreferencesDialog(Adw.PreferencesDialog):
             self._saved_jobs_row = button_row("Saved jobs", self._clear_video_history_button)
             group.add(self._saved_jobs_row)
             self._update_saved_jobs_row()
+
+    def _add_remembered_choices_group(self, page: Adw.PreferencesPage) -> None:
+        group = Adw.PreferencesGroup(title="Remembered Choices")
+        page.add(group)
+        self._forget_choices_button = flat_button("Forget…", self._on_forget_choices_clicked)
+        self._forget_choices_row = button_row(
+            "Forget last choices",
+            self._forget_choices_button,
+            subtitle="Go back to the default mode, languages, files and folders in the Video and Text tabs.",
+        )
+        group.add(self._forget_choices_row)
 
     def _add_sampling_group(self, page: Adw.PreferencesPage) -> None:
         group = Adw.PreferencesGroup(
@@ -415,6 +428,29 @@ class PreferencesDialog(Adw.PreferencesDialog):
         self._history.clear()
         self._update_saved_row()
         self.add_toast(make_toast(title="History cleared"))
+
+    # --- Remembered choices ---
+
+    def _on_forget_choices_clicked(self, _button: Gtk.Button) -> None:
+        if self._a_job_is_running("video") or self._a_job_is_running("text"):
+            self.add_toast(make_toast(title=_NO_FORGETTING_WHILE_RUNNING))
+            return
+        confirm(
+            self, heading="Forget the last choices?",
+            body="The Video and Text tabs go back to their defaults. Your history, settings, downloaded models "
+                 "and the text in the Text tab are not touched.",
+            confirm_label="Forget Choices", on_confirm=self._forget_choices,
+        )
+
+    def _forget_choices(self) -> None:
+        main = self.get_root()
+        reset = getattr(main, "reset_remembered_choices", None)
+        if reset is None:
+            return
+        if reset():
+            self.add_toast(make_toast(title="Last choices forgotten"))
+        else:
+            self.add_toast(make_toast(title=_NO_FORGETTING_WHILE_RUNNING))
 
     # --- Video history ---
 

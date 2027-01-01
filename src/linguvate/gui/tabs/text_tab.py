@@ -162,6 +162,9 @@ class TextTabView(Adw.Bin):
         self._cached_llm_key: tuple | None = None
 
         self.set_child(self._build_content())
+        # The languages before anything is restored or chosen, for reset_choices.
+        self._default_source = self._source_picker.get_selected()
+        self._default_target = self._target_picker.get_selected()
 
     # --- UI construction ---
 
@@ -514,6 +517,16 @@ class TextTabView(Adw.Bin):
         self._image_dir = state.image_dir
         self._input_buffer.set_text(state.input_text[:MAX_INPUT_CHARS])
         self._output_buffer.set_text(state.output_text)
+
+    def reset_choices(self) -> None:
+        """Forget the choices: the languages go back to what they are the first time and the image folder is forgotten.
+
+        The two text boxes are left alone: what is written in them is the user's work, not a choice.
+        """
+        self._source_picker.set_selected(self._default_source)
+        self._target_picker.set_selected(self._default_target)
+        self._image_dir = ""
+        self.emit("state-changed")
 
     def show_translation(self, source_language: str, target_language: str, source_text: str, translated: str) -> None:
         """Put a translation from the history back into the two boxes, with the languages it was made with."""

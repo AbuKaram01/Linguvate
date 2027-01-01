@@ -118,6 +118,7 @@ def pickers(monkeypatch):
 def test_the_groups_come_in_the_order_the_settings_matter(prefs):
     assert groups_of(prefs) == [
         "Local Models", "Download Models", "Performance", "Notifications", "Text History", "Video History",
+        "Remembered Choices",
         "Translation Model — Advanced", "Saved Progress", "OCR (Import from Image)",
     ]
 

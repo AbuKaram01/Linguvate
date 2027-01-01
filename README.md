@@ -141,6 +141,7 @@ linguvate-gui
 | Target languages | One or several, for *Transcribe & Translate* |
 | Output folder | Next to each input, or one folder mirroring the input tree |
 | Shut down when finished | Turns the computer off after the job ends, with a 60-second countdown to cancel. Applies to that job only |
+| Forget last choices | *Preferences → Remembered Choices*: the Video and Text tabs go back to their defaults |
 | Processing device | `auto` (GPU only if CUDA is found), `cpu`, `gpu` |
 
 **Start over** discards the saved progress of a job and runs it from scratch.

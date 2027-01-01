@@ -186,6 +186,22 @@ class MainWindow(Adw.ApplicationWindow):
             text=self._text_tab.capture_state(keep_text=keep_text),
         )
 
+    def reset_remembered_choices(self) -> bool:
+        """Forget what the Video and Text tabs remember between runs, and show both tabs with their defaults now.
+
+        The window size, the history, the settings and the text in the Text tab's boxes are not touched.
+
+        Returns:
+            False when nothing was changed because a job is running (the tabs cannot be reset under it).
+        """
+        if self.video_job_running or self.text_job_running:
+            return False
+        self._view_stack.set_visible_child_name(UiState().tab)
+        self._video_tab.reset_choices()
+        self._text_tab.reset_choices()
+        self.save_state()
+        return True
+
     def save_state(self) -> bool:
         """Write the state now and cancel any save that was waiting.
 

@@ -234,6 +234,9 @@ class VideoTabView(Adw.Bin):
         self._shutdown_seconds = 0
 
         self.set_child(self._build_content())
+        # What the form shows before anything is chosen or restored, for reset_choices.
+        self._default_source = self._source_picker.get_selected()
+        self._default_targets = self._target_picker.get_selected()
 
     # --- UI construction ---
 
@@ -754,6 +757,21 @@ class VideoTabView(Adw.Bin):
             output_dir=self._output_dir_path or "",
             seconds=time.monotonic() - self._job_started,
         ))
+
+    # --- Forgetting the last choices ---
+
+    def reset_choices(self) -> None:
+        """Forget what was chosen: the form goes back to the start with every option at its first-time value.
+
+        The log is emptied too. The shutdown switch is not a remembered choice, so it is left as it is. Nothing is
+        done while a job runs; the caller checks that first.
+        """
+        self._mode_row.set_selected(_TRANSLATE_MODE)
+        self._source_picker.set_selected(self._default_source)
+        self._target_picker.set_selected(self._default_targets)
+        self._on_clear_output_dir(None)
+        self._input_dir = ""
+        self._on_clear_clicked(None)
 
     # --- Running an earlier job again ---
 
