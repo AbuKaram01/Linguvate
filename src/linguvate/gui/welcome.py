@@ -1,13 +1,14 @@
 # SPDX-FileCopyrightText: 2026 AbuKaram01
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
-"""The first-run welcome guide: what Linguvate does, then getting the models it needs.
+"""The first-run welcome guide: the terms of use, what Linguvate does, then getting the models it needs.
 
-The guide has three pages::
+The guide has four pages::
 
-    1. Welcome        what the app does, in three lines
-    2. Models         the same download rows as Preferences, with progress and stop
-    3. Finish         what is ready and what is still missing
+    1. Disclaimer     the developer is not responsible for unlawful use
+    2. Welcome        what the app does, in three lines
+    3. Models         the same download rows as Preferences, with progress and stop
+    4. Finish         what is ready and what is still missing
 
 It opens by itself the first time Linguvate starts without models, and from the main menu ("Welcome Guide") whenever
 the user wants it again. Downloads belong to the application's ``DownloadManager``, so pressing Close while a model
@@ -29,9 +30,21 @@ from .model_downloads import ModelRows
 from .ocr_engine_row import OcrEngineRow
 
 # Positions of the pages in the carousel.
-_PAGE_WELCOME, _PAGE_MODELS, _PAGE_FINISH = 0, 1, 2
+_PAGE_DISCLAIMER, _PAGE_WELCOME, _PAGE_MODELS, _PAGE_FINISH = 0, 1, 2, 3
 # Shown instead of the application icon when the icon theme does not provide it.
 _FALLBACK_ICON = "video-x-generic-symbolic"
+
+# The first page: what the user agrees to by using the application.
+_DISCLAIMER_ICON = "dialog-warning-symbolic"
+_DISCLAIMER_TITLE = "Disclaimer"
+_DISCLAIMER_SUMMARY = "Linguvate is provided for lawful use only."
+_DISCLAIMER_PARAGRAPHS = (
+    "You are responsible for the videos, subtitles, images and text you process, and for having the right to "
+    "process them.",
+    "The developer is not responsible for any illegal or unauthorized use of this project, or for any claim, loss "
+    "or damage that results from it.",
+    "The software is provided as is, without warranty. See the license for details.",
+)
 
 # The rows of the welcome page: icon name, title and description.
 _FEATURES = (
@@ -89,12 +102,12 @@ class WelcomeDialog(ModelRows, Adw.Dialog):
         super().__init__(title="Welcome", content_width=520, content_height=700)
         self._init_rows(self, downloads, self._on_models_changed)
         self._app_icon = app_icon
-        self._index = _PAGE_WELCOME
+        self._index = _PAGE_DISCLAIMER
 
         self._carousel = Adw.Carousel(
             interactive=False, allow_scroll_wheel=False, allow_mouse_drag=False, allow_long_swipes=False, vexpand=True,
         )
-        self._pages = [self._welcome_page(), self._models_page(), self._finish_page()]
+        self._pages = [self._disclaimer_page(), self._welcome_page(), self._models_page(), self._finish_page()]
         for page in self._pages:
             self._carousel.append(page)
 
@@ -132,6 +145,15 @@ class WelcomeDialog(ModelRows, Adw.Dialog):
         return buttons
 
     # --- Pages ---
+
+    def _disclaimer_page(self) -> Gtk.Widget:
+        text = Gtk.Label(
+            label="\n\n".join(_DISCLAIMER_PARAGRAPHS), wrap=True, xalign=0, margin_top=6, margin_bottom=12,
+        )
+        page = Adw.StatusPage(
+            icon_name=_DISCLAIMER_ICON, title=_DISCLAIMER_TITLE, description=_DISCLAIMER_SUMMARY, child=text,
+        )
+        return _scrolled(page)
 
     def _welcome_page(self) -> Gtk.Widget:
         theme = Gtk.IconTheme.get_for_display(Gdk.Display.get_default())
@@ -233,7 +255,7 @@ class WelcomeDialog(ModelRows, Adw.Dialog):
     # --- Navigation ---
 
     def _go(self, index: int) -> None:
-        self._index = max(_PAGE_WELCOME, min(index, _PAGE_FINISH))
+        self._index = max(_PAGE_DISCLAIMER, min(index, _PAGE_FINISH))
         self._carousel.scroll_to(self._pages[self._index], True)
         if self._index == _PAGE_MODELS:
             self.refresh()
@@ -249,9 +271,11 @@ class WelcomeDialog(ModelRows, Adw.Dialog):
             self._go(self._index + 1)
 
     def _sync_buttons(self) -> None:
-        self._back.set_visible(self._index > _PAGE_WELCOME)
+        self._back.set_visible(self._index > _PAGE_DISCLAIMER)
         if self._index == _PAGE_FINISH:
             self._next.set_label("Start Translating" if AppConfig.load().models_ready else "Close")
+        elif self._index == _PAGE_DISCLAIMER:
+            self._next.set_label("I Understand")
         else:
             self._next.set_label("Next")
 

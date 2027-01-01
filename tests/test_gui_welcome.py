@@ -15,7 +15,10 @@ from gui_support import (
 
 from linguvate.gui.application import APP_ID
 from linguvate.gui.model_downloads import RowState
-from linguvate.gui.welcome import WelcomeDialog, mark_welcome_done, should_show_welcome
+from linguvate.gui.welcome import (
+    _DISCLAIMER_ICON, _PAGE_DISCLAIMER, _PAGE_FINISH, _PAGE_MODELS, _PAGE_WELCOME, WelcomeDialog, mark_welcome_done,
+    should_show_welcome,
+)
 
 
 def install(key: str) -> None:
@@ -95,13 +98,40 @@ def test_the_main_menu_can_open_it_again_and_only_one_copy_opens(env):
 
 # --- Moving through the pages ---
 
-def test_the_guide_starts_on_the_welcome_page_with_only_a_next_button(env):
+def test_the_guide_starts_on_the_disclaimer_with_only_an_i_understand_button(env):
     dialog = open_welcome(env[0])
-    assert not dialog._back.get_visible() and dialog._next.get_label() == "Next"
-    page = labels_in(dialog._pages[0])
+    assert dialog._index == _PAGE_DISCLAIMER == 0
+    assert not dialog._back.get_visible() and dialog._next.get_label() == "I Understand"
+    assert dialog._carousel.get_n_pages() == 4
+
+
+def test_the_disclaimer_says_the_developer_is_not_responsible_for_unlawful_use(env):
+    dialog = open_welcome(env[0])
+    page = labels_in(dialog._pages[_PAGE_DISCLAIMER])
+    assert "Disclaimer" in page and "Linguvate is provided for lawful use only." in page
+    text = "\n".join(page)
+    assert "The developer is not responsible for any illegal or unauthorized use of this project" in text
+    assert "You are responsible for the videos, subtitles, images and text you process" in text
+    status = next(w for w in walk(dialog._pages[_PAGE_DISCLAIMER]) if isinstance(w, Adw.StatusPage))
+    assert status.get_icon_name() == _DISCLAIMER_ICON
+
+
+def test_the_welcome_page_comes_after_the_disclaimer(env):
+    dialog = open_welcome(env[0])
+    page = labels_in(dialog._pages[_PAGE_WELCOME])
     assert "Welcome to Linguvate" in page and "Videos and subtitles" in page and "Private by design" in page
     assert any("Every Course. Your Language." in text for text in page)
-    assert dialog._carousel.get_n_pages() == 3
+    assert "Disclaimer" not in page
+
+
+def test_the_disclaimer_is_the_first_page_every_time_the_guide_is_opened(env):
+    app, _window = env
+    first = open_welcome(app)
+    first._go(_PAGE_FINISH)
+    first.close()
+    assert pump(1.0, until=lambda: app.welcome_dialog is None)
+    again = open_welcome(app)
+    assert again._index == _PAGE_DISCLAIMER and again._next.get_label() == "I Understand"
 
 
 def test_every_page_is_as_wide_as_the_dialog(env):
@@ -110,25 +140,30 @@ def test_every_page_is_as_wide_as_the_dialog(env):
     dialog = open_welcome(env[0])
     pump(0.3)
     assert dialog._carousel.get_width() > 400
-    assert [page.get_width() for page in dialog._pages] == [dialog._carousel.get_width()] * 3
+    assert [page.get_width() for page in dialog._pages] == [dialog._carousel.get_width()] * 4
 
 
-def test_next_goes_to_the_models_page_and_back_returns(env):
+def test_next_goes_through_the_pages_and_back_returns(env):
     dialog = open_welcome(env[0])
     dialog._next.emit("clicked")
     assert pump(1.0, until=lambda: dialog._carousel.get_position() == pytest.approx(1.0, abs=0.01))
     assert dialog._back.get_visible() and dialog._next.get_label() == "Next"
-    assert "Download the models" in labels_in(dialog._pages[1])
+
+    dialog._next.emit("clicked")
+    assert pump(1.0, until=lambda: dialog._carousel.get_position() == pytest.approx(2.0, abs=0.01))
+    assert dialog._back.get_visible() and dialog._next.get_label() == "Next"
+    assert "Download the models" in labels_in(dialog._pages[_PAGE_MODELS])
 
     dialog._back.emit("clicked")
+    dialog._back.emit("clicked")
     assert pump(1.0, until=lambda: dialog._carousel.get_position() == pytest.approx(0.0, abs=0.01))
-    assert not dialog._back.get_visible()
+    assert not dialog._back.get_visible() and dialog._next.get_label() == "I Understand"
 
 
 def test_the_last_button_says_close_while_models_are_missing_and_closing_saves_that_it_was_seen(env):
     app, _window = env
     dialog = open_welcome(app)
-    dialog._go(2)
+    dialog._go(_PAGE_FINISH)
     assert dialog._next.get_label() == "Close" and dialog._finish.get_title() == "Almost there"
     assert "a speech recognition model and a translation model" in dialog._finish.get_description()
     assert "in Preferences, under Download Models" in dialog._finish.get_description()
@@ -154,13 +189,13 @@ def test_the_models_page_lists_the_same_models_as_preferences_with_the_same_ones
     badges = [key for key, row in dialog._rows.items()
               if any(isinstance(w, Gtk.Label) and w.get_label() == "Recommended" for w in walk(row))]
     assert badges == ["whisper.large-v3-turbo", *[option.key for option in LLMS if option.quant == "Q4_K_XL"]]
-    assert any(text.startswith("Saved to ") for text in labels_in(dialog._pages[1]))
+    assert any(text.startswith("Saved to ") for text in labels_in(dialog._pages[_PAGE_MODELS]))
 
 
 def test_a_download_started_from_the_guide_asks_first_then_shows_progress(env, downloader):
     app, window = env
     dialog = open_welcome(app)
-    dialog._go(1)
+    dialog._go(_PAGE_MODELS)
     row = dialog._rows["whisper.large-v3-turbo"]
 
     row._download.emit("clicked")
@@ -181,7 +216,7 @@ def test_finished_downloads_select_the_models_and_turn_the_last_page_into_all_se
 
     app.downloads.start(option_by_key("whisper.large-v3-turbo"))
     assert pump(2.0, until=lambda: dialog._rows["whisper.large-v3-turbo"].state is RowState.IN_USE)
-    dialog._go(2)
+    dialog._go(_PAGE_FINISH)
     assert dialog._finish.get_title() == "Almost there"
     assert "a translation model" in dialog._finish.get_description()
     assert "speech recognition" not in dialog._finish.get_description()
@@ -197,7 +232,7 @@ def test_the_last_page_mentions_a_download_that_is_still_running(env, downloader
     dialog = open_welcome(app)
     app.downloads.start(option_by_key("llm.e4b.q4_k_xl"))
     pump(0.3)
-    dialog._go(2)
+    dialog._go(_PAGE_FINISH)
     assert "download is in progress" in dialog._finish.get_description()
 
 
@@ -227,7 +262,7 @@ def test_how_a_download_ended_is_shown_inside_the_guide_while_it_is_open(env, do
 # --- Details ---
 
 def _first_status_page(dialog):
-    return next(w for w in walk(dialog._pages[0]) if isinstance(w, Adw.StatusPage))
+    return next(w for w in walk(dialog._pages[_PAGE_WELCOME]) if isinstance(w, Adw.StatusPage))
 
 
 def test_the_welcome_page_shows_the_app_icon_when_it_is_installed_and_a_fallback_when_it_is_not(env):
@@ -251,5 +286,7 @@ def test_every_icon_the_guide_uses_exists_in_the_standard_icon_theme(env):
     theme = Gtk.IconTheme.get_for_display(Gdk.Display.get_default())
     if not theme.has_icon("window-close-symbolic"):
         pytest.skip("no standard icon theme is installed")
-    icons = [icon for icon, _title, _text in _FEATURES] + ["object-select-symbolic", "folder-download-symbolic"]
+    icons = [icon for icon, _title, _text in _FEATURES] + [
+        _DISCLAIMER_ICON, "object-select-symbolic", "folder-download-symbolic",
+    ]
     assert [icon for icon in icons if not theme.has_icon(icon)] == []

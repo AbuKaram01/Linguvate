@@ -18,6 +18,7 @@ from gui_support import (
 from linguvate.core.ocr import EngineStatus
 from linguvate.gui.ocr_engine_row import OcrEngineRow
 from linguvate.gui.ocr_settings_dialog import OcrSettingsDialog
+from linguvate.gui.welcome import _PAGE_FINISH
 
 OK = EngineStatus("/usr/bin/tesseract", "5.3.4")
 MISSING = EngineStatus(None, None)
@@ -209,7 +210,7 @@ def test_the_welcome_guides_last_page_has_the_row_and_refreshes_it_when_the_page
     assert dialog._ocr_row.get_title() == "Tesseract is not installed"
 
     system.status = OK  # Installed while the guide was open.
-    dialog._go(2)
+    dialog._go(_PAGE_FINISH)
     assert dialog._ocr_row.get_title() == "Tesseract is installed"
     assert dialog._ocr_row.get_ancestor(Adw.PreferencesGroup).get_title() == "Text from images"
 
