@@ -54,7 +54,9 @@ _CHOOSE_HINT = "A video, a subtitle file (.srt / .vtt) or a folder with several 
 # The name of the actions of the menu of that button.
 _ACTIONS = "video-input"
 _SAME_FOLDER = "Same folder as each input file"
-# The row of the Mode list that translates; the first one only transcribes.
+# The row of the Mode list that translates; the first one only transcribes. Translating is what the form opens
+# with the first time (after that it opens with what was chosen last), so that pressing Start straight away does
+# not quietly give a transcript only.
 _TRANSLATE_MODE = 1
 # How long the computer waits, after a job that asked for it, before it turns off. The user can cancel meanwhile.
 _SHUTDOWN_COUNTDOWN_SECONDS = 60
@@ -309,10 +311,12 @@ class VideoTabView(Adw.Bin):
     def _build_options_group(self) -> Adw.PreferencesGroup:
         self._options_group = Adw.PreferencesGroup(title="Options")
         self._mode_row = combo_row(
-            "Mode", ["Transcribe only (same language)", "Transcribe & Translate"], 0, self._on_mode_changed
+            "Mode", ["Transcribe only (same language)", "Transcribe & Translate"], _TRANSLATE_MODE,
+            self._on_mode_changed,
         )
         self._options_group.add(self._mode_row)
         self._add_language_rows(self._options_group)
+        self._target_row.set_visible(self._translating())
         self._options_group.add(self._build_output_dir_row())
         return self._options_group
 
@@ -333,7 +337,6 @@ class VideoTabView(Adw.Bin):
         self._target_picker.connect("selection-changed", self._on_state_changed)
         self._target_row = Adw.ActionRow(title="Target language(s)")
         self._target_row.add_suffix(self._target_picker)
-        self._target_row.set_visible(False)
         group.add(self._target_row)
 
     def _build_output_dir_row(self) -> Adw.ActionRow:
@@ -443,8 +446,9 @@ class VideoTabView(Adw.Bin):
     def _translate_if_subtitles(self, path: str) -> None:
         """Switch to Translate mode when a subtitle file was chosen, and say so.
 
-        A subtitle file can only be translated, because there is no speech to recognise in it. The tab starts in
-        Transcribe mode, so this tells the user at once instead of leaving them to find out when they press Start.
+        A subtitle file can only be translated, because there is no speech to recognise in it. The tab can be in
+        Transcribe mode (the user chose it last time), so this tells the user at once instead of leaving them to
+        find out when they press Start.
         """
         if _is_subtitle_file(path) and not self._translating():
             self._mode_row.set_selected(_TRANSLATE_MODE)

@@ -136,8 +136,9 @@ linguvate-gui
 
 | Setting | Meaning |
 |---------|---------|
+| Mode | *Transcribe & Translate* (default) or *Transcribe only*. The last choice is remembered |
 | Source language | A specific language, or auto-detect |
-| Target languages | One or several; none means transcribe only |
+| Target languages | One or several, for *Transcribe & Translate* |
 | Output folder | Next to each input, or one folder mirroring the input tree |
 | Shut down when finished | Turns the computer off after the job ends, with a 60-second countdown to cancel. Applies to that job only |
 | Processing device | `auto` (GPU only if CUDA is found), `cpu`, `gpu` |

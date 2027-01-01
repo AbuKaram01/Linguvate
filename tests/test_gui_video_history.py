@@ -157,6 +157,7 @@ def test_a_finished_job_is_recorded_with_everything_about_it(env, tmp_path, vide
 def test_a_folder_is_one_entry_with_the_number_of_its_files(env, tmp_path, pipelines):
     app, window = env
     ready_models(tmp_path)
+    window._video_tab._mode_row.set_selected(0)
     course = tmp_path / "course"
     course.mkdir()
     for name in ("a.mp4", "b.mkv", "c.srt"):
@@ -173,6 +174,7 @@ def test_a_folder_is_one_entry_with_the_number_of_its_files(env, tmp_path, pipel
 def test_a_job_that_failed_or_was_stopped_is_not_recorded(env, tmp_path, video, pipelines):
     app, window = env
     ready_models(tmp_path)
+    window._video_tab._mode_row.set_selected(0)
     tab = window._video_tab
     tab._show_file(str(video))
 
@@ -193,6 +195,7 @@ def test_a_job_that_failed_or_was_stopped_is_not_recorded(env, tmp_path, video, 
 def test_nothing_is_recorded_while_the_video_history_is_turned_off(env, tmp_path, video, pipelines):
     app, window = env
     ready_models(tmp_path)
+    window._video_tab._mode_row.set_selected(0)
     set_config(video_history_enabled=False)
     window._video_tab._show_file(str(video))
     run_video_job(window._video_tab)
@@ -202,6 +205,7 @@ def test_nothing_is_recorded_while_the_video_history_is_turned_off(env, tmp_path
 def test_the_two_histories_are_kept_apart(env, tmp_path, video, pipelines, monkeypatch):
     app, window = env
     ready_models(tmp_path)
+    window._video_tab._mode_row.set_selected(0)
     fake_translation(monkeypatch)
     window._video_tab._show_file(str(video))
     run_video_job(window._video_tab)
@@ -214,6 +218,7 @@ def test_the_two_histories_are_kept_apart(env, tmp_path, video, pipelines, monke
 def test_turning_one_history_off_leaves_the_other_on(env, tmp_path, video, pipelines, monkeypatch):
     app, window = env
     ready_models(tmp_path)
+    window._video_tab._mode_row.set_selected(0)
     fake_translation(monkeypatch)
     set_config(history_enabled=False)
     window._video_tab._show_file(str(video))

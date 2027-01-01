@@ -80,7 +80,8 @@ def fake_pipeline(monkeypatch, error=None):
 
 
 def run_video_job(tab):
-    """Press Start in the Video tab and wait until the job has ended."""
+    """Press Start in the Video tab, set to Transcribe only (no target language needed), and wait for the end."""
+    tab._mode_row.set_selected(0)
     tab._run_button.emit("clicked")
     assert pump(3.0, until=lambda: tab._worker is not None and not tab.is_busy)
     pump(0.1)

@@ -68,7 +68,7 @@ inputs (videos, .srt, .vtt)
        → write the output atomically → mark it done
 ```
 
-With no target language the job is transcribe-only and phase 2 is
+In *Transcribe only* mode the job has no target language and phase 2 is
 skipped. Saved progress is discarded when the job finishes.
 
 ## Design decisions

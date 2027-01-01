@@ -210,7 +210,24 @@ def test_names_that_are_not_choices_fall_back_to_the_defaults(store):
         "tab": "settings", "video": {"mode": "dub"},
     }), encoding="utf-8")
     state = store.load()
-    assert state.tab == "video" and state.video.mode == "transcribe"
+    assert state.tab == "video" and state.video.mode == "translate"
+
+
+def test_the_video_tab_opens_in_translate_mode_the_first_time(store):
+    assert UiState().video.mode == "translate" and store.load().video.mode == "translate"
+
+
+def test_a_saved_transcribe_choice_is_kept_as_it_is(store):
+    state = UiState()
+    state.video.mode = "transcribe"
+    assert store.save(state) is True
+    assert store.load().video.mode == "transcribe"
+
+
+def test_a_file_saved_without_a_mode_opens_in_translate_mode(store):
+    store.path.parent.mkdir(parents=True)
+    store.path.write_text(json.dumps({"video": {"batch": True}}), encoding="utf-8")
+    assert store.load().video.mode == "translate"
 
 
 def test_text_and_lists_are_kept_to_a_sane_length(store):

@@ -139,6 +139,25 @@ def test_the_video_tab_comes_back_as_it_was_left(env, tmp_path):
     assert tab._output_dir_path == str(subtitles) and tab._output_dir_clear_button.get_visible()
 
 
+def test_the_first_launch_opens_the_video_tab_in_translate_mode(env):
+    assert env[1]._video_tab._mode_row.get_selected() == 1
+
+
+def test_a_transcribe_only_choice_comes_back_as_it_was_left(env):
+    app, window = env
+    window._video_tab._mode_row.set_selected(0)
+    tab = reopen(app, window)._video_tab
+    assert tab._mode_row.get_selected() == 0 and not tab._target_row.get_visible()
+
+
+def test_a_translate_choice_comes_back_as_it_was_left(env):
+    app, window = env
+    window._video_tab._mode_row.set_selected(0)
+    window._video_tab._mode_row.set_selected(1)
+    tab = reopen(app, window)._video_tab
+    assert tab._mode_row.get_selected() == 1 and tab._target_row.get_visible()
+
+
 def test_a_chosen_folder_in_batch_mode_comes_back_with_its_file_count(env, tmp_path):
     app, window = env
     course = tmp_path / "python course"
@@ -374,7 +393,7 @@ def test_the_state_is_saved_even_if_the_window_is_closed_while_a_job_is_stopping
 # --- Every choice is announced ---
 
 @pytest.mark.parametrize("act", [
-    lambda tab, tmp: tab._mode_row.set_selected(1),
+    lambda tab, tmp: tab._mode_row.set_selected(0),
     lambda tab, tmp: tab._source_picker.emit("language-selected", "English"),
     lambda tab, tmp: tab._target_picker._checks["Arabic"].set_active(True),
     lambda tab, tmp: tab._show_file(str(tmp / "a.mp4")),

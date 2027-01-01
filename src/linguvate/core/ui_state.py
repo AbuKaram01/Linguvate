@@ -75,7 +75,8 @@ class VideoState:
 
     batch: bool = False
     input_path: str = ""
-    mode: str = "transcribe"
+    # Translate is the default: a first-time user who picks a video and presses Start expects a translation.
+    mode: str = "translate"
     source_language: str = ""
     target_languages: list[str] = field(default_factory=list)
     output_dir: str = ""
@@ -282,7 +283,7 @@ def _clean(state: UiState) -> UiState:
         video=VideoState(
             batch=video.batch,
             input_path=video.input_path[:MAX_PATH_CHARS],
-            mode=_choice(video.mode, VIDEO_MODES, "transcribe"),
+            mode=_choice(video.mode, VIDEO_MODES, "translate"),
             source_language=video.source_language[:MAX_PATH_CHARS],
             target_languages=list(dict.fromkeys(video.target_languages))[:MAX_LANGUAGES],
             output_dir=video.output_dir[:MAX_PATH_CHARS],

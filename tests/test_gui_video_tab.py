@@ -26,8 +26,19 @@ SAME_FOLDER = "Same folder as each input file"
 
 
 @pytest.fixture
-def tab(env):
+def fresh_tab(env):
+    """The Video tab exactly as it opens the first time."""
     return env[1]._video_tab
+
+
+@pytest.fixture
+def tab(fresh_tab):
+    """The Video tab set to Transcribe only, which is what most tests need: a job without a target language.
+
+    The mode it really opens with has tests of its own, which use ``fresh_tab``.
+    """
+    fresh_tab._mode_row.set_selected(0)
+    return fresh_tab
 
 
 @pytest.fixture
@@ -59,9 +70,9 @@ def shown(monkeypatch):
 
 
 @pytest.fixture
-def toasts(tab):
+def toasts(fresh_tab):
     heard: list[str] = []
-    tab.connect("toast-requested", lambda _tab, message: heard.append(message))
+    fresh_tab.connect("toast-requested", lambda _tab, message: heard.append(message))
     return heard
 
 
@@ -100,16 +111,17 @@ def make_files(folder, *names):
 
 # --- The form as it opens ---
 
-def test_the_form_opens_with_these_rows_and_buttons(tab):
+def test_the_form_opens_with_these_rows_and_buttons(fresh_tab):
+    tab = fresh_tab
     groups = [w for w in walk(tab) if isinstance(w, Adw.PreferencesGroup)]
     assert [g.get_title() for g in groups] == ["Input", "Options", "When Finished"]
     assert tab._clear_button.get_label() == "Clear"
-    assert tab._mode_row.get_title() == "Mode" and tab._mode_row.get_selected() == 0
+    assert tab._mode_row.get_title() == "Mode" and tab._mode_row.get_selected() == 1
     assert [tab._mode_row.get_model().get_string(i) for i in range(2)] == [
         "Transcribe only (same language)", "Transcribe & Translate",
     ]
     assert tab._source_row.get_title() == "Source language" and tab._source_picker.get_selected() == "Auto-detect"
-    assert tab._target_row.get_title() == "Target language(s)" and not tab._target_row.get_visible()
+    assert tab._target_row.get_title() == "Target language(s)" and tab._target_row.get_visible()
     assert not hasattr(tab, "_format_row")
     assert [w.get_title() for w in walk(tab._options_group) if isinstance(w, Adw.ActionRow)] == [
         "Mode", "Source language", "Target language(s)", "Output folder",
@@ -1128,3 +1140,29 @@ def test_a_vtt_file_chosen_by_the_user_is_still_translated_and_the_result_is_srt
 
 def test_the_choose_hint_still_says_that_vtt_files_can_be_given(tab):
     assert ".vtt" in video_tab._CHOOSE_HINT and ".srt" in video_tab._CHOOSE_HINT
+
+
+# --- The mode the form opens with ---
+
+def test_the_form_opens_in_translate_mode_so_that_start_does_not_quietly_only_transcribe(fresh_tab):
+    assert fresh_tab._mode_row.get_selected() == 1 and fresh_tab._translating()
+    assert fresh_tab._target_row.get_visible()
+
+
+def test_pressing_start_on_a_fresh_form_asks_for_a_target_language_and_starts_nothing(
+    fresh_tab, video, tmp_path, pipelines, toasts,
+):
+    ready_models(tmp_path)
+    fresh_tab._show_file(str(video))
+    fresh_tab._on_start_clicked(None)
+    pump(0.1)
+    assert pipelines.made == [] and not fresh_tab.is_busy
+    assert len(toasts) == 1 and "target language" in toasts[0].lower()
+
+
+def test_a_subtitle_file_does_not_need_switching_on_a_fresh_form(fresh_tab, tmp_path, toasts):
+    subtitles = tmp_path / "talk.srt"
+    subtitles.write_bytes(b"x")
+    fresh_tab._show_file(str(subtitles))
+    fresh_tab._translate_if_subtitles(str(subtitles))
+    assert fresh_tab._translating() and toasts == []
