@@ -3,11 +3,11 @@
 
 """Dialog for downloading and deleting OCR language packs.
 
-Opened from the "Manage downloaded languages" row of OCR Settings, scoped to the OCR quality tier (fast, standard or
-best) that is selected there. It also holds the one download that is not a language: ``osd.traineddata``, the
-script and orientation data that Auto-detect and the "+ OSD" modes need. Downloads happen inside the application
-through ``core.tessdata_manager``: they need no administrator rights and are independent of any
-``tesseract-ocr-<lang>`` system packages that may be installed.
+Opened from the "Manage downloaded languages" row of the OCR tab in Preferences, scoped to the OCR quality tier
+(fast, standard or best) that is selected there. It also holds the one download that is not a language:
+``osd.traineddata``, the script and orientation data that Auto-detect and the "+ OSD" modes need. Downloads happen
+inside the application through ``core.tessdata_manager``: they need no administrator rights and are independent of
+any ``tesseract-ocr-<lang>`` system packages that may be installed.
 """
 
 from __future__ import annotations
@@ -272,6 +272,6 @@ class LanguageManagerDialog(Adw.Dialog):
             # failing at the next import.
             self._show_status(
                 "Orientation data removed — the selected page segmentation mode needs it. "
-                "Re-download it or pick another mode in OCR Settings."
+                "Re-download it or pick another mode in Preferences → OCR."
             )
         self._tell_caller(code)

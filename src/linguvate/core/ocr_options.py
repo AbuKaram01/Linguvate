@@ -1,10 +1,10 @@
 # SPDX-FileCopyrightText: 2026 AbuKaram01
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
-"""The choices the OCR Settings dialog offers, and how saved settings become a Tesseract command line.
+"""The choices the OCR tab of Preferences offers, and how saved settings become a Tesseract command line.
 
 The module holds pure data and pure functions; nothing here runs Tesseract. core/ocr.py runs it (and re-exports
-these names for the code that already imports them from there); gui/ocr_settings_dialog.py builds its rows from the
+these names for the code that already imports them from there); gui/ocr_settings_page.py builds its rows from the
 tables below.
 """
 from __future__ import annotations

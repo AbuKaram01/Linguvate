@@ -119,7 +119,8 @@ def test_the_groups_come_in_the_order_the_settings_matter(prefs):
     assert groups_of(prefs) == [
         "Local Models", "Download Models", "Performance", "Notifications", "Text History", "Video History",
         "Remembered Choices",
-        "Translation Model — Advanced", "Saved Progress", "OCR (Import from Image)",
+        "Translation Model — Advanced", "Saved Progress",
+        "Tesseract", "Language data", "Recognition engine",
     ]
 
 
@@ -389,31 +390,91 @@ def test_saved_progress_is_kept_while_a_video_job_is_running(prefs, env, monkeyp
     assert JobStore().count_files() > 0
 
 
-# --- OCR settings ---
+# --- The OCR tab ---
 
-def test_the_ocr_settings_open_over_the_preferences(prefs, monkeypatch):
-    opened = []
-    monkeypatch.setattr("linguvate.gui.preferences.present_ocr_settings", opened.append)
-    button_in(prefs, label="Open").emit("clicked")
-    assert opened == [prefs]
+def test_preferences_has_two_tabs_general_and_ocr(prefs):
+    assert prefs._general_page.get_title() == "General" and prefs._ocr_page.get_title() == "OCR"
+    assert prefs.get_visible_page() is prefs._general_page
+    theme = Gtk.IconTheme.get_for_display(prefs.get_display()) if prefs.get_display() else None
+    for page in (prefs._general_page, prefs._ocr_page):
+        assert page.get_icon_name() and (theme is None or theme.has_icon(page.get_icon_name()))
 
 
-def test_the_ocr_settings_do_not_open_while_a_text_job_is_running(prefs, env, monkeypatch):
+def test_the_ocr_settings_are_the_second_tab_not_a_separate_dialog_or_a_row_to_open_one(prefs):
+    assert [w for w in walk(prefs._ocr_page) if isinstance(w, Adw.PreferencesGroup) and w.get_title()][0].get_title() \
+        == "Tesseract"
+    assert prefs._ocr_page._dialog is prefs
+    assert not any(isinstance(w, Gtk.Button) and w.get_label() == "Open" for w in walk(prefs._general_page))
+    assert "OCR Settings" not in [w.get_title() for w in walk(prefs) if isinstance(w, Adw.ActionRow)]
+
+
+def test_the_ocr_tab_can_be_opened_and_its_settings_are_usable(prefs):
+    prefs.set_visible_page(prefs._ocr_page)
+    pump(0.1)
+    assert prefs.get_visible_page() is prefs._ocr_page
+    assert not prefs._ocr_page._locked_notice.get_visible()
+    assert all(group.get_sensitive() for group in prefs._ocr_page._setting_groups)
+
+
+def test_the_ocr_tab_is_dimmed_with_a_note_while_a_text_job_runs(env, prefs, monkeypatch):
     _app, window = env
-    opened = []
-    monkeypatch.setattr("linguvate.gui.preferences.present_ocr_settings", opened.append)
     monkeypatch.setattr(type(window), "text_job_running", property(lambda _self: True))
-    toasts = capture_toasts(prefs)
-    button_in(prefs, label="Open").emit("clicked")
-    assert opened == [] and [toast_text(t) for t in toasts] == ["OCR Settings are unavailable while a job is running."]
+    prefs.set_visible_page(prefs._ocr_page)
+    pump(0.1)
+    page = prefs._ocr_page
+    assert page._locked_notice.get_visible()
+    assert "can’t be changed while a text job is running" in page._locked_notice.get_description()
+    assert page._setting_groups and not any(group.get_sensitive() for group in page._setting_groups)
+    assert page._locked_notice.get_sensitive()
 
 
-def test_without_downloads_or_history_the_ocr_settings_open_and_saved_progress_clears(bare, monkeypatch):
-    opened = []
-    monkeypatch.setattr("linguvate.gui.preferences.present_ocr_settings", opened.append)
-    button_in(bare, label="Open").emit("clicked")
+def test_the_ocr_tab_is_freed_when_the_job_ends_and_a_tab_is_opened_again(env, prefs, monkeypatch):
+    _app, window = env
+    monkeypatch.setattr(type(window), "text_job_running", property(lambda _self: True))
+    prefs._update_ocr_lock()
+    assert prefs._ocr_page._locked_notice.get_visible()
+    monkeypatch.setattr(type(window), "text_job_running", property(lambda _self: False))
+    prefs.set_visible_page(prefs._general_page)
+    prefs.set_visible_page(prefs._ocr_page)
+    pump(0.1)
+    assert not prefs._ocr_page._locked_notice.get_visible()
+    assert all(group.get_sensitive() for group in prefs._ocr_page._setting_groups)
+
+
+def test_a_video_job_does_not_dim_the_ocr_tab(env, prefs, monkeypatch):
+    _app, window = env
+    monkeypatch.setattr(type(window), "video_job_running", property(lambda _self: True))
+    prefs._update_ocr_lock()
+    assert not prefs._ocr_page._locked_notice.get_visible()
+
+
+def test_the_main_menu_and_the_application_have_no_ocr_settings_entry_any_more(env):
+    app, window = env
+    assert app.lookup_action("ocr-settings") is None
+    menu_button = [w for w in walk(window) if isinstance(w, Gtk.MenuButton)][-1]
+    model = menu_button.get_menu_model()
+    labels = [model.get_item_attribute_value(i, "label", None).get_string() for i in range(model.get_n_items())]
+    assert "OCR Settings" not in labels and "Preferences" in labels
+
+
+def test_what_was_typed_on_the_ocr_tab_is_saved_when_preferences_closes(env, prefs):
+    row = next(w for w in walk(prefs._ocr_page) if isinstance(w, Adw.EntryRow) and w.get_title() == "Custom parameters")
+    row.set_text("-c preserve_interword_spaces=1")
+    prefs.force_close()
+    pump(0.2)
+    assert AppConfig.load().ocr_custom_params == "-c preserve_interword_spaces=1"
+
+
+def test_without_downloads_or_history_the_ocr_tab_is_there_and_saved_progress_clears(bare):
+    assert bare._ocr_page.get_title() == "OCR" and bare._ocr_page in (bare.get_visible_page(), bare._ocr_page)
     button_in(bare, label="Clear").emit("clicked")
-    assert opened == [bare]
+
+
+def test_opening_the_downloads_shows_the_general_tab_even_when_ocr_was_showing(prefs):
+    prefs.set_visible_page(prefs._ocr_page)
+    pump(0.1)
+    prefs.show_downloads()
+    assert prefs.get_visible_page() is prefs._general_page
 
 
 # --- Pickers ---

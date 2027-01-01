@@ -72,7 +72,6 @@ class LinguvateApplication(Adw.Application):
         self._create_action("welcome", self._on_welcome_action)
         self._create_action("history", self._on_history_action, ["<primary>h"])
         self._create_action("video-history", self._on_video_history_action)
-        self._create_action("ocr-settings", self._on_ocr_settings_action)
         # What clicking a "job finished" notification runs: bring the window back.
         self._create_action("show-window", lambda *_: self.activate())
 
@@ -168,20 +167,6 @@ class LinguvateApplication(Adw.Application):
             license_type=Gtk.License.AGPL_3_0,
         )
         about.present(self.props.active_window)
-
-    def _on_ocr_settings_action(self, *_args) -> None:
-        """Open the OCR settings dialog, unless a text job is running.
-
-        This is the one entry point for the main menu. The Preferences row has its own handler with the same rule:
-        the OCR engine is not changed in the middle of a job.
-        """
-        from .ocr_settings_dialog import present_ocr_settings
-
-        main = next((w for w in self.get_windows() if isinstance(w, MainWindow)), None)
-        if main is not None and main.text_job_running:
-            main.show_toast("OCR Settings are unavailable while a job is running.")
-            return
-        present_ocr_settings(self.props.active_window)
 
     def _open_preferences(self):
         """Return the Preferences dialog: the one already open, or a new one shown over the main window."""

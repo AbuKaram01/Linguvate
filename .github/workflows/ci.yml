@@ -390,7 +390,7 @@ jobs:
       - name: The Tesseract row finds whatever OCR would run
         shell: pwsh
         run: |
-          # OCR Settings says whether Tesseract is installed from linguvate.core.ocr.find_tesseract(); OCR itself uses the
+          # The OCR tab says whether Tesseract is installed from linguvate.core.ocr.find_tesseract(); OCR itself uses the
           # same lookup and, when it finds nothing, lets pytesseract run a plain "tesseract", which Windows finds by its
           # own rules. If the two ever disagree, the row asks for an installation of a program that is working. Here the
           # copy is somewhere nothing of Linguvate's points to, and on PATH only as a quoted folder (with a space in it),
@@ -425,16 +425,16 @@ jobs:
           print("a plain 'tesseract' (as pytesseract runs it) starts:", plain)
           print("find_tesseract finds            :", found)
           print(
-              "OCR Settings shows              :",
+              "OCR tab shows                   :",
               ("installed, version " + str(status.version))
               if status.ok
               else ("NOT installed: " + str(status.problem or status.searched)),
           )
           if plain and not status.ok:
-              sys.exit("OCR can run a plain 'tesseract' but OCR Settings says it is not installed.")
+              sys.exit("OCR can run a plain 'tesseract' but the OCR tab says it is not installed.")
           '@ | Set-Content agree.py -Encoding utf8
           .venv\Scripts\python.exe agree.py
-          if ($LASTEXITCODE -ne 0) { throw 'OCR Settings and OCR disagree about whether Tesseract is there.' }
+          if ($LASTEXITCODE -ne 0) { throw 'The OCR tab and OCR disagree about whether Tesseract is there.' }
       - name: Tesseract on its own, with Arabic letters in each path (a report; never red)
         shell: pwsh
         run: |

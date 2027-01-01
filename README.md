@@ -132,7 +132,7 @@ linguvate-gui
    options, then **Start**. For a long job, turn on **Shut down the
    computer when finished**.
 3. **Text tab:** paste text or import an image, choose languages,
-   translate.
+   translate. The OCR options are in *Preferences → OCR*.
 
 | Setting | Meaning |
 |---------|---------|

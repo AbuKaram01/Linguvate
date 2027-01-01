@@ -304,7 +304,7 @@ def test_changing_the_switch_keeps_the_rest_of_the_saved_settings(env):
     app, window = env
     AppConfig(cpu_threads=7, welcome_done=True).save()
     prefs = open_preferences(app, window)
-    AppConfig(cpu_threads=9, welcome_done=True).save()  # Changed meanwhile (e.g. from OCR Settings).
+    AppConfig(cpu_threads=9, welcome_done=True).save()  # Changed meanwhile (e.g. on the OCR tab).
     prefs._notify_row.set_active(False)
     saved = AppConfig.load()
     assert saved.notify_when_done is False and saved.cpu_threads == 9 and saved.welcome_done

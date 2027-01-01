@@ -690,7 +690,7 @@ def test_changing_the_history_settings_keeps_the_rest_of_the_saved_settings(env)
     app, window = env
     AppConfig(cpu_threads=7, welcome_done=True).save()
     prefs = open_preferences(app, window)
-    AppConfig(cpu_threads=9, welcome_done=True).save()  # Changed meanwhile (e.g. from OCR Settings).
+    AppConfig(cpu_threads=9, welcome_done=True).save()  # Changed meanwhile (e.g. on the OCR tab).
     prefs._history_row.set_active(False)
     prefs._history_limit_row.set_value(50)
     saved = AppConfig.load()

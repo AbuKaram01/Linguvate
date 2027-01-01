@@ -36,7 +36,7 @@ def use_model(option: ModelOption, path: Path | None = None) -> Path:
     """Select a downloaded model in the saved settings and return the path that was saved.
 
     This is a read-modify-write on the *current* settings file, so it never undoes a change made elsewhere (the
-    Preferences dialog and the OCR Settings dialog write to the same file).
+    General and OCR tabs of the Preferences dialog write to the same file).
 
     Args:
         option: The model to select.

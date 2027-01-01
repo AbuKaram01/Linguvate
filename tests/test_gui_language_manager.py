@@ -336,7 +336,7 @@ def test_deleting_the_orientation_data_warns_when_the_selected_mode_needs_it(ope
     assert disk.deleted == [("fast", OSD)]
     assert status_of(manager) == (
         "Orientation data removed — the selected page segmentation mode needs it. "
-        "Re-download it or pick another mode in OCR Settings."
+        "Re-download it or pick another mode in Preferences → OCR."
     )
     assert heard == []
 

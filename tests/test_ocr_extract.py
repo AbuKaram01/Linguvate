@@ -180,7 +180,9 @@ def test_a_missing_system_language_pack_names_the_package_to_install(tesseract, 
         engine.extract_text(picture, ENGLISH)
     message = str(raised.value)
     assert message.startswith("Tesseract language pack 'eng' is not installed.\nRun: install eng")
-    assert message.endswith("\nOr switch to a downloaded language source in OCR Settings — no admin rights needed.")
+    assert message.endswith(
+        "\nOr switch to a downloaded language source in Preferences → OCR — no admin rights needed."
+    )
     assert "legacy-capable" not in message
 
 
@@ -238,7 +240,7 @@ def test_downloaded_data_that_will_not_load_may_be_corrupt(tesseract, engine, pi
         engine.extract_text(picture, ENGLISH, language_source="fast")
     assert str(raised.value) == (
         "Could not load the downloaded 'eng' language data."
-        "\nIt may be corrupt — try deleting and re-downloading it from OCR Settings → Manage downloaded languages."
+        "\nIt may be corrupt — try deleting and re-downloading it from Preferences → OCR → Manage downloaded languages."
     )
 
 
@@ -258,7 +260,7 @@ def test_a_language_not_downloaded_yet_says_where_to_download_it(tesseract, engi
         engine.extract_text(picture, ENGLISH, language_source="best")
     assert str(raised.value) == (
         "'eng' isn't downloaded for the 'best' quality tier yet.\n"
-        "Download it from OCR Settings → Manage downloaded languages."
+        "Download it from Preferences → OCR → Manage downloaded languages."
     )
 
 
@@ -282,7 +284,7 @@ def test_a_page_mode_that_needs_osd_names_the_system_package_when_tesseract_cann
         engine.extract_text(picture, ENGLISH, psm=12)
     assert str(raised.value) == (
         "Script/orientation data (osd) isn't installed on this system.\nRun: install osd"
-        "\nOr switch to a downloaded language source in OCR Settings — no admin rights needed."
+        "\nOr switch to a downloaded language source in Preferences → OCR — no admin rights needed."
     )
 
 
@@ -374,7 +376,7 @@ def test_osd_data_that_cannot_be_downloaded_stops_the_guess_with_the_reason(tess
         engine.extract_text(picture, language_source="standard")
     assert str(raised.value) == (
         "Auto-detect needs script-detection data (osd), which couldn't be downloaded: no network\n"
-        "Pick a source language instead, or download it later from OCR Settings → Manage downloaded languages."
+        "Pick a source language instead, or download it later from Preferences → OCR → Manage downloaded languages."
     )
     assert isinstance(raised.value.__cause__, RuntimeError)
 

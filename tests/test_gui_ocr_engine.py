@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 AbuKaram01
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
-"""The "is Tesseract installed?" row, in OCR Settings and on the last page of the welcome guide."""
+"""The "is Tesseract installed?" row, in the OCR tab of Preferences and on the last page of the welcome guide."""
 
 # Fixtures are imported so that pytest finds them by name; used as arguments, they look unused (F401) and
 # redefined (F811) to ruff.
@@ -17,7 +17,7 @@ from gui_support import (
 
 from linguvate.core.ocr import EngineStatus
 from linguvate.gui.ocr_engine_row import OcrEngineRow
-from linguvate.gui.ocr_settings_dialog import OcrSettingsDialog
+from linguvate.gui.ocr_settings_page import OcrSettingsPage
 from linguvate.gui.welcome import _PAGE_FINISH
 
 OK = EngineStatus("/usr/bin/tesseract", "5.3.4")
@@ -185,19 +185,27 @@ def test_an_old_answer_never_replaces_a_newer_one(env, monkeypatch):
 
 # --- Where it appears ---
 
-def test_ocr_settings_starts_with_the_tesseract_group(env, system):
-    dialog = OcrSettingsDialog()
-    rows = [w for w in walk(dialog.get_child()) if isinstance(w, OcrEngineRow)]
+def ocr_page() -> tuple[Adw.PreferencesDialog, OcrSettingsPage]:
+    """The OCR tab on a page of its own dialog."""
+    host = Adw.PreferencesDialog()
+    page = OcrSettingsPage(host)
+    host.add(page)
+    return host, page
+
+
+def test_the_ocr_tab_starts_with_the_tesseract_group(env, system):
+    _host, page = ocr_page()
+    rows = [w for w in walk(page) if isinstance(w, OcrEngineRow)]
     assert len(rows) == 1 and rows[0].get_title() == "Tesseract is not installed"
-    groups = [w for w in walk(dialog.get_child()) if isinstance(w, Adw.PreferencesGroup)]
+    groups = [w for w in walk(page) if isinstance(w, Adw.PreferencesGroup) and w.get_title()]
     assert groups[0].get_title() == "Tesseract"
     assert rows[0].get_ancestor(Adw.PreferencesGroup) is groups[0]
 
 
-def test_ocr_settings_shows_its_toasts_inside_itself(env, system):
-    dialog = OcrSettingsDialog()
-    shown = capture_toasts(dialog)
-    row = next(w for w in walk(dialog.get_child()) if isinstance(w, OcrEngineRow))
+def test_the_ocr_tab_shows_its_toasts_in_the_preferences_dialog(env, system):
+    host, page = ocr_page()
+    shown = capture_toasts(host)
+    row = next(w for w in walk(page) if isinstance(w, OcrEngineRow))
     row._copy.emit("clicked")
     assert len(shown) == 1
 

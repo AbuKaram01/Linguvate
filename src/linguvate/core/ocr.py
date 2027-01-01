@@ -7,7 +7,7 @@ Wraps pytesseract, which itself starts the system ``tesseract`` program. It is n
 ``tesseract-ocr`` system package (and per-language data packages) to be installed. See the README for the exact
 package names.
 
-Everything the user can tune lives in the "OCR Settings" dialog (gui/ocr_settings_dialog.py) and is
+Everything the user can tune lives in the OCR tab of Preferences (gui/ocr_settings_page.py) and is
 stored on AppConfig. This module runs Tesseract. The available choices (PSM_OPTIONS, OEM_OPTIONS, TESS_TOGGLES) and the
 conversion of saved values into a command line are in ocr_options.py.
 """
@@ -141,7 +141,7 @@ _PACKAGE_MANAGERS = [
         "brew install tesseract",
     ),
     # Windows: the UB Mannheim build, whose installer brings English and the orientation data (osd). Other languages
-    # are downloaded in OCR Settings, so the language and osd entries repeat the command that installs the program.
+    # are downloaded in Preferences → OCR, so the language and osd entries repeat the command that installs the program.
     _PackageManager("winget", *(["winget install UB-Mannheim.TesseractOCR"] * 4)),
 ]
 # The command that installs a working OCR setup, by package manager command.
@@ -442,13 +442,13 @@ def _osd_missing_error(custom_dir: bool, reason: str = "") -> RuntimeError:
         return RuntimeError(
             prefix
             + "Script/orientation data (osd) isn't downloaded for this language source.\n"
-            "Download it from OCR Settings \u2192 Manage downloaded languages \u2014 no admin rights needed."
+            "Download it from Preferences \u2192 OCR \u2192 Manage downloaded languages \u2014 no admin rights needed."
         )
     return RuntimeError(
         prefix
         + "Script/orientation data (osd) isn't installed on this system.\n"
         + osd_install_hint()
-        + "\nOr switch to a downloaded language source in OCR Settings \u2014 no admin rights needed."
+        + "\nOr switch to a downloaded language source in Preferences → OCR \u2014 no admin rights needed."
     )
 
 
@@ -521,7 +521,7 @@ def _language_data_error(tess_lang: str, language_source: str, legacy_hint: str)
             f"Tesseract language pack '{tess_lang}' is not installed.\n"
             + _install_hint(tess_lang)
             + legacy_hint
-            + "\nOr switch to a downloaded language source in OCR Settings — no admin rights needed."
+            + "\nOr switch to a downloaded language source in Preferences → OCR — no admin rights needed."
         )
     from . import tessdata_manager
     if tessdata_manager.is_downloaded(language_source, tess_lang):
@@ -530,12 +530,12 @@ def _language_data_error(tess_lang: str, language_source: str, legacy_hint: str)
             + (
                 legacy_hint
                 or "\nIt may be corrupt — try deleting and re-downloading it from "
-                "OCR Settings → Manage downloaded languages."
+                "Preferences → OCR → Manage downloaded languages."
             )
         )
     return RuntimeError(
         f"'{tess_lang}' isn't downloaded for the '{language_source}' quality "
-        "tier yet.\nDownload it from OCR Settings → Manage downloaded languages."
+        "tier yet.\nDownload it from Preferences → OCR → Manage downloaded languages."
     )
 
 
@@ -580,7 +580,7 @@ class OcrEngine:
             psm: Tesseract page segmentation mode.
             language_source: "system" to use whatever tesseract-ocr-<lang> packages are installed through the OS
                 package manager, or one of tessdata_manager.QUALITY_TIERS' ids ("fast", "standard", "best") to use a
-                language pack downloaded in the app instead (no sudo needed). See OCR Settings.
+                language pack downloaded in the app instead (no sudo needed). See Preferences → OCR.
             oem: Tesseract OCR engine mode.
             tess_vars: Extra "-c name=value" Tesseract variables; build them from the saved settings with
                 tess_vars_from_config().
@@ -707,7 +707,7 @@ class OcrEngine:
             raise RuntimeError(
                 f"Auto-detect needs script-detection data (osd), which couldn't be downloaded: {exc}\n"
                 "Pick a source language instead, or download it later from "
-                "OCR Settings → Manage downloaded languages."
+                "Preferences → OCR → Manage downloaded languages."
             ) from exc
 
     def _assume_english(self, notice: str) -> tuple[str, str]:

@@ -1,10 +1,11 @@
 # SPDX-FileCopyrightText: 2026 AbuKaram01
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
-"""The OCR Settings dialog (see gui_support.py).
+"""The OCR tab of the Preferences dialog (see gui_support.py).
 
 Covers what it shows of the saved settings, that each change is saved at once, the delayed save of the custom
-parameters, the offer of the script-detection data, and that only one copy of the dialog is open at a time.
+parameters and the offer of the script-detection data. The tab is tested on its own page inside a host dialog;
+how Preferences holds it is tested in test_gui_preferences.py.
 """
 
 # Fixtures are imported so that pytest finds them by name; used as arguments, they look unused (F401) and
@@ -21,8 +22,8 @@ from gui_support import (
 
 from linguvate.core import tessdata_manager
 from linguvate.core.ocr import OEM_OPTIONS, PSM_OPTIONS, TESS_TOGGLES
-from linguvate.gui import ocr_settings_dialog as module
-from linguvate.gui.ocr_settings_dialog import OcrSettingsDialog
+from linguvate.gui import ocr_settings_page as module
+from linguvate.gui.ocr_settings_page import OcrSettingsPage
 
 TIERS = [tier for tier, _label in tessdata_manager.QUALITY_TIERS]
 PSM_WITH_OSD = next(index for index, (psm, _label, _desc) in enumerate(PSM_OPTIONS) if psm == 1)
@@ -59,33 +60,32 @@ def disk(monkeypatch):
     fake.hold.set()
 
 
-@pytest.fixture(autouse=True)
-def only_one_open(monkeypatch):
-    """Start every test with no OCR Settings dialog open."""
-    monkeypatch.setattr(module, "_open_dialog", None)
-
-
 @pytest.fixture
 def open_dialog(env, disk):
-    """A function that opens the dialog over the window (its rows are only built then); they are closed afterwards."""
-    opened: list[OcrSettingsDialog] = []
+    """A function that opens the tab, on a page of a dialog over the window; the dialogs are closed afterwards.
 
-    def open_one(**kwargs) -> OcrSettingsDialog:
-        dialog = OcrSettingsDialog(**kwargs)
-        dialog.present(env[1])
+    What it returns is the page; its host dialog is ``page._dialog``.
+    """
+    opened: list[Adw.PreferencesDialog] = []
+
+    def open_one(**kwargs) -> OcrSettingsPage:
+        host = Adw.PreferencesDialog()
+        page = OcrSettingsPage(host, **kwargs)
+        host.add(page)
+        host.present(env[1])
         pump(0.3)
-        opened.append(dialog)
-        return dialog
+        opened.append(host)
+        return page
 
     yield open_one
-    for dialog in opened:
-        dialog.force_close()
+    for host in opened:
+        host.force_close()
     pump(0.1)
 
 
 @pytest.fixture
 def dialog(open_dialog):
-    """The dialog, opened with its default arguments."""
+    """The OCR page, opened with its default arguments."""
     return open_dialog()
 
 
@@ -258,15 +258,15 @@ def test_typing_is_saved_once_when_it_pauses_and_not_on_every_key(dialog, writes
 
 def test_what_is_still_pending_is_saved_when_the_dialog_closes_and_only_once(dialog, writes):
     entry_of(dialog).set_text("user_defined_dpi=300")
-    dialog.emit("closed")
+    dialog.flush_pending()
     assert writes == [{"ocr_custom_params": "user_defined_dpi=300"}]
     pump(0.8)
     assert len(writes) == 1
 
 
 def test_closing_with_nothing_pending_saves_nothing(dialog, writes):
-    dialog.emit("closed")
-    dialog.emit("closed")
+    dialog.flush_pending()
+    dialog.flush_pending()
     assert writes == []
 
 
@@ -274,7 +274,7 @@ def test_clearing_the_field_saves_an_empty_text(open_dialog, disk, writes):
     AppConfig(ocr_custom_params="a=1").save()
     dialog = open_dialog()
     entry_of(dialog).set_text("")
-    dialog.emit("closed")
+    dialog.flush_pending()
     assert writes == [{"ocr_custom_params": ""}] and saved().ocr_custom_params == ""
 
 
@@ -302,7 +302,7 @@ def test_the_manage_button_opens_the_manager_of_the_chosen_source_over_the_dialo
     button = dialog._manage_row.get_activatable_widget()
     button.emit("clicked")
     [made] = manager.made
-    assert made.source == "best" and manager.presented == [dialog]
+    assert made.source == "best" and manager.presented == [dialog._dialog]
 
 
 def test_what_the_manager_changes_is_shown_and_passed_on(dialog, manager, disk):
@@ -325,7 +325,7 @@ def test_nobody_has_to_be_told_about_the_changes(dialog, manager, disk):
     dialog._source_combo.set_selected(1)
     dialog._on_manage_clicked()
     manager.made[0].on_changed()  # No callback was given, so nothing breaks.
-    assert manager.presented == [dialog]
+    assert manager.presented == [dialog._dialog]
 
 
 # --- The script-detection data ---
@@ -341,7 +341,7 @@ def test_a_mode_that_needs_the_data_the_source_lacks_offers_to_download_it(dialo
     dialog._psm_combo.set_selected(PSM_WITH_OSD)
     [(alert, parent)] = alerts
     label = PSM_OPTIONS[PSM_WITH_OSD][1]
-    assert parent is dialog and alert.get_heading() == "Orientation data needed"
+    assert parent is dialog._dialog and alert.get_heading() == "Orientation data needed"
     assert alert.get_body() == (
         f"“{label}” uses orientation and script detection, which needs a "
         "separate data file (about 10 MB) that isn’t part of any language pack.\n\n"
@@ -429,26 +429,31 @@ def test_a_second_acceptance_while_a_download_runs_starts_nothing(dialog, alerts
     assert len(disk.asked) == 1
 
 
-# --- Only one copy at a time ---
+# --- Telling the caller ---
 
-def test_the_dialog_is_opened_once_over_the_window_and_again_after_it_is_closed(env, disk, monkeypatch):
-    _app, window = env
-    presented = []
-    monkeypatch.setattr(OcrSettingsDialog, "present", lambda self, parent=None: presented.append((self, parent)))
-    module.present_ocr_settings(window)
-    module.present_ocr_settings(window)
-    assert len(presented) == 1 and presented[0][1] is window
-    first = presented[0][0]
-    first.emit("closed")
-    module.present_ocr_settings(window)
-    assert len(presented) == 2 and presented[1][0] is not first
-
-
-def test_the_caller_is_told_when_a_language_source_or_pack_changes(env, disk, monkeypatch):
-    _app, window = env
+def test_the_caller_is_told_when_a_language_source_or_pack_changes(open_dialog, disk):
     heard = []
-    presented = []
-    monkeypatch.setattr(OcrSettingsDialog, "present", lambda self, parent=None: presented.append(self))
-    module.present_ocr_settings(window, on_changed=lambda: heard.append("changed"))
-    presented[0]._source_combo.set_selected(1)
+    page = open_dialog(on_changed=lambda: heard.append("changed"))
+    page._source_combo.set_selected(1)
     assert heard == ["changed"]
+
+
+def test_the_page_is_the_ocr_tab_of_the_dialog_it_is_in(dialog):
+    assert dialog.get_title() == "OCR" and dialog.get_icon_name() == "image-x-generic-symbolic"
+    assert dialog._dialog.get_visible_page() is dialog
+
+
+def test_toasts_show_in_the_dialog_that_holds_the_page(open_dialog, disk):
+    page = open_dialog()
+    toasts = capture_toasts(page._dialog)
+    page.add_toast(Adw.Toast(title="Hello"))
+    assert [toast_text(toast) for toast in toasts] == ["Hello"]
+
+
+def test_the_settings_can_be_locked_with_a_note_and_freed_again(dialog):
+    assert not dialog._locked_notice.get_visible() and dialog._setting_groups
+    dialog.set_locked(True)
+    assert dialog._locked_notice.get_visible() and not any(g.get_sensitive() for g in dialog._setting_groups)
+    assert dialog._locked_notice.get_sensitive()
+    dialog.set_locked(False)
+    assert not dialog._locked_notice.get_visible() and all(g.get_sensitive() for g in dialog._setting_groups)

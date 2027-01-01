@@ -41,7 +41,6 @@ _STATE_SAVE_DELAY_MS = 800
 _MENU_ITEMS = [
     ("Text History", "app.history"),
     ("Video History", "app.video-history"),
-    ("OCR Settings", "app.ocr-settings"),
     ("Preferences", "app.preferences"),
     ("Welcome Guide", "app.welcome"),
     ("About", "app.about"),

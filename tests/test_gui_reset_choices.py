@@ -173,7 +173,8 @@ def test_nothing_is_forgotten_while_a_text_job_runs(env, tmp_path, video):
     window._text_tab.is_busy = True
     assert window.reset_remembered_choices() is False
     window._text_tab.is_busy = False
-    assert window._video_tab._selected_path == str(video) and window._text_tab._target_picker.get_selected() == "Italian"
+    assert window._video_tab._selected_path == str(video)
+    assert window._text_tab._target_picker.get_selected() == "Italian"
 
 
 def test_the_window_can_be_reset_without_preferences(env, tmp_path, video):

@@ -1,7 +1,10 @@
 # SPDX-FileCopyrightText: 2026 AbuKaram01
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
-"""The Preferences dialog: model locations and downloads, performance, the two histories, saved progress and OCR.
+"""The Preferences dialog, in two tabs: General (models, performance, the histories) and OCR.
+
+General holds the model locations and downloads, performance, the two histories and saved progress. OCR holds how
+text is read from images (see ``ocr_settings_page``).
 
 Every change is saved to the config file immediately, so the dialog has no "Apply" step. It opens inside the main window
 (libadwaita's own kind of dialog, as in other GNOME apps), not as a window of its own.
@@ -25,7 +28,7 @@ from ..core.models import ProcessingDevice
 from ..core.video_history import VideoHistoryStore
 from ..services import DownloadManager
 from .model_downloads import ModelDownloadGroup
-from .ocr_settings_dialog import present_ocr_settings
+from .ocr_settings_page import OcrSettingsPage
 from .widgets import (
     browse_button, button_row, confirm, flat_button, make_toast, pick_file, pick_folder, set_css_class,
     show_full_choices,
@@ -116,7 +119,8 @@ class PreferencesDialog(Adw.PreferencesDialog):
 
         self._config = AppConfig.load()
 
-        page = Adw.PreferencesPage()
+        page = Adw.PreferencesPage(title="General", icon_name="preferences-system-symbolic")
+        self._general_page = page
         self.add(page)
         self._add_models_group(page)
         if downloads is not None:
@@ -128,8 +132,15 @@ class PreferencesDialog(Adw.PreferencesDialog):
         self._add_remembered_choices_group(page)
         self._add_sampling_group(page)
         self._add_saved_progress_group(page)
-        self._add_ocr_group(page)
         self._save_when_changed()
+
+        # The second tab. It is shown dimmed, with a note, while a text job is running: the OCR engine is not
+        # changed in the middle of one.
+        self._ocr_page = OcrSettingsPage(self)
+        self.add(self._ocr_page)
+        self.connect("closed", lambda *_: self._ocr_page.flush_pending())
+        self.connect("notify::visible-page", lambda *_: self._update_ocr_lock())
+        self._update_ocr_lock()
 
         # Reflect the state of whatever was already saved, for example a hand-edited config file or a model folder
         # that was moved since the last run.
@@ -314,16 +325,6 @@ class PreferencesDialog(Adw.PreferencesDialog):
         group.add(self._resume_row)
         self._update_resume_row()
 
-    def _add_ocr_group(self, page: Adw.PreferencesPage) -> None:
-        group = Adw.PreferencesGroup(title="OCR (Import from Image)")
-        page.add(group)
-        # The OCR controls live in one place, the OCR Settings dialog (also in the main menu), instead of being
-        # duplicated here.
-        group.add(button_row(
-            "OCR Settings", flat_button("Open", self._on_open_ocr_clicked), activatable=True,
-            subtitle="Language source, engine mode and page layout for importing text from images",
-        ))
-
     def _save_when_changed(self) -> None:
         for row, signal in (
             (self._whisper_row, "notify::text"), (self._llm_row, "notify::text"),
@@ -339,13 +340,14 @@ class PreferencesDialog(Adw.PreferencesDialog):
         if self._downloads_group is None:
             return
         self._downloads_group.expand()
+        self.set_visible_page(self._general_page)
         self._scroll_attempts = 0
         GLib.timeout_add(_SCROLL_RETRY_MS, self._scroll_to_downloads)
 
     def _scroll_to_downloads(self) -> bool:
         """Scroll once the dialog has been laid out; try again shortly if it has not been yet."""
         self._scroll_attempts += 1
-        scrolled = _find_scrolled_window(self)
+        scrolled = _find_scrolled_window(self._general_page)
         if scrolled is not None and scrolled.get_child() is not None and self._downloads_group is not None:
             adjustment = scrolled.get_vadjustment()
             found, bounds = self._downloads_group.compute_bounds(scrolled.get_child())
@@ -529,13 +531,9 @@ class PreferencesDialog(Adw.PreferencesDialog):
 
     # --- OCR and sampling ---
 
-    def _on_open_ocr_clicked(self, _button: Gtk.Button) -> None:
-        # Open the dialog over this one, not behind it, where it would be hidden. The same rule applies as elsewhere:
-        # no changes while a job is running.
-        if self._a_job_is_running("text"):
-            self.add_toast(make_toast(title="OCR Settings are unavailable while a job is running."))
-            return
-        present_ocr_settings(self)
+    def _update_ocr_lock(self) -> None:
+        """Dim the OCR tab while a text job runs. A job that ends meanwhile frees it when a tab is opened next."""
+        self._ocr_page.set_locked(self._a_job_is_running("text"))
 
     def _on_reset_llm_clicked(self, _button: Gtk.Button) -> None:
         for field, _kwarg, _title, _subtitle, _mn, _mx, _step, _digits, default in LLM_PARAMS:
@@ -546,7 +544,7 @@ class PreferencesDialog(Adw.PreferencesDialog):
     def _on_any_change(self, *_args) -> None:
         if self._showing_saved_paths:
             return
-        # Read-modify-write on the current file: the OCR Settings dialog saves to the same file, and writing back a
+        # Read-modify-write on the current file: the OCR tab saves to the same file, and writing back a
         # copy loaded when this dialog opened would silently undo whatever was changed there since.
         config = AppConfig.load()
         config.whisper_model_path = self._whisper_row.get_text()

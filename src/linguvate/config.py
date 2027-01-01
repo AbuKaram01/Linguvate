@@ -67,7 +67,7 @@ class AppConfig:
     llm_repeat_penalty: float = 1.0
     llm_seed: int = 0  # 0 = random every time
 
-    # --- OCR (Import from image): edited from "OCR Settings" (main menu or Preferences) ---
+    # --- OCR (Import from image): edited in the OCR tab of Preferences ---
     ocr_psm: int = 6  # Tesseract page segmentation mode — see core.ocr_options.PSM_OPTIONS
     ocr_oem: int = 3  # Tesseract engine mode — see core.ocr_options.OEM_OPTIONS
     ocr_language_source: str = "system"  # "system" | one of core.tessdata_manager.QUALITY_TIERS' ids
@@ -185,7 +185,7 @@ def update_saved_config(**changes) -> None:
     """Change some settings in the file *as it is now* and save it.
 
     Reading again just before writing means a window never undoes a change made somewhere else
-    (Preferences and the OCR Settings dialog write to the same file). A name that is not a
+    (the General and OCR tabs of Preferences write to the same file). A name that is not a
     setting is a bug in the caller, so it raises instead of quietly adding an attribute.
     """
     config = AppConfig.load()

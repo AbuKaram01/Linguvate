@@ -8,7 +8,7 @@ language data. What it can do is tell the user plainly whether it is there, and 
 show the install command for their distribution and copy it with one click. "Check Again" then
 re-reads the system, so nothing needs restarting after the install.
 
-Used in OCR Settings and on the last page of the welcome guide.
+Used in the OCR tab of Preferences and on the last page of the welcome guide.
 """
 
 from __future__ import annotations

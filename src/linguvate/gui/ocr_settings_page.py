@@ -1,10 +1,9 @@
 # SPDX-FileCopyrightText: 2026 AbuKaram01
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
-"""The "OCR Settings" dialog.
+"""The OCR tab of the Preferences dialog.
 
-Opened from the main menu (and from a row in Preferences). It holds everything about how Tesseract reads an
-imported image:
+It holds everything about how Tesseract reads an imported image:
 
 * Tesseract: whether the program itself is installed, and how to install it when it is not.
 * Language data: where language files come from (System or a downloaded quality tier) and the per-language
@@ -13,7 +12,7 @@ imported image:
   custom parameters.
 
 Every change is saved to the config file immediately, without an "Apply" step, and always as a read-modify-write of
-the current file, so it can never overwrite something changed from Preferences in the meantime.
+the current file, so it can never overwrite something changed on the other tab in the meantime.
 """
 
 from __future__ import annotations
@@ -56,34 +55,16 @@ _PSM_DESCRIPTIONS = [description for _value, _label, description in PSM_OPTIONS]
 # Delay in milliseconds after the last keystroke before the custom parameters are saved.
 _SAVE_CUSTOM_AFTER_MS = 500
 
-# The one OCR Settings dialog currently open, if any. Several entry points (the main menu, Preferences) lead here,
-# so this stops a second copy from stacking on top of the first.
-_open_dialog: "OcrSettingsDialog | None" = None
-
-
-def present_ocr_settings(parent, on_changed=None) -> None:
-    """Open the OCR Settings dialog over *parent*, unless one is already open.
-
-    Args:
-        parent: The widget the dialog is presented over.
-        on_changed: Called without arguments when the language source changes or a language pack is downloaded
-            or deleted.
-    """
-    global _open_dialog
-    if _open_dialog is not None:
-        return
-
-    def _forget(_dialog):
-        global _open_dialog
-        _open_dialog = None
-
-    dialog = OcrSettingsDialog(on_changed=on_changed)
-    dialog.connect("closed", _forget)
-    _open_dialog = dialog
-    dialog.present(parent)
-
-
 # --- Rows ---
+
+def _walk(widget: Gtk.Widget):
+    """Yield a widget and all of its descendants, depth first."""
+    yield widget
+    child = widget.get_first_child()
+    while child is not None:
+        yield from _walk(child)
+        child = child.get_next_sibling()
+
 
 def _icon_prefix(icon_name: str) -> Gtk.Image:
     image = Gtk.Image.new_from_icon_name(icon_name)
@@ -162,19 +143,19 @@ def _osd_dialog(label: str, source: str) -> Adw.AlertDialog:
     return dialog
 
 
-class OcrSettingsDialog(Adw.PreferencesDialog):
-    """Dialog for the language source, engine mode, page segmentation and advanced Tesseract options.
+class OcrSettingsPage(Adw.PreferencesPage):
+    """The Preferences tab for the language source, engine mode, page segmentation and advanced Tesseract options.
 
     Args:
+        dialog: The Preferences dialog this page is a tab of. Its toasts show there, and the dialogs this page asks
+            (the language manager, the question about orientation data) open over it.
         on_changed: Called without arguments when the language source changes or a language pack is downloaded or
             deleted, for callers that care which packs exist.
     """
 
-    def __init__(self, on_changed=None) -> None:
-        super().__init__(title="OCR Settings")
-        self.set_search_enabled(False)
-        self.set_content_width(560)
-        self.set_content_height(680)
+    def __init__(self, dialog: Adw.PreferencesDialog, on_changed=None) -> None:
+        super().__init__(title="OCR", icon_name="image-x-generic-symbolic")
+        self._dialog = dialog
         self._on_changed = on_changed
         self._osd_download_active = False
         # The custom parameters are saved shortly after the user stops typing (and when the dialog closes), not on
@@ -183,12 +164,32 @@ class OcrSettingsDialog(Adw.PreferencesDialog):
         self._custom_timer: int | None = None
 
         config = AppConfig.load()
-        page = Adw.PreferencesPage()
-        self.add(page)
-        self._add_program_group(page)
-        self._add_language_group(page, config)
-        self._add_engine_group(page, config)
-        self.connect("closed", lambda *_: self._flush_custom())
+        # Shown instead of the settings while they cannot be changed (see set_locked).
+        self._locked_notice = Adw.PreferencesGroup(
+            description="OCR settings can’t be changed while a text job is running.", visible=False,
+        )
+        self.add(self._locked_notice)
+        self._add_program_group(self)
+        self._add_language_group(self, config)
+        self._add_engine_group(self, config)
+        self._setting_groups = [
+            widget for widget in _walk(self)
+            if isinstance(widget, Adw.PreferencesGroup) and widget is not self._locked_notice
+        ]
+
+    def set_locked(self, locked: bool) -> None:
+        """Dim the settings, and say why, while they cannot be changed (a text job is running)."""
+        self._locked_notice.set_visible(locked)
+        for group in self._setting_groups:
+            group.set_sensitive(not locked)
+
+    def add_toast(self, toast: Adw.Toast) -> None:
+        """Show a toast in the Preferences dialog."""
+        self._dialog.add_toast(toast)
+
+    def flush_pending(self) -> None:
+        """Save what was typed and is still waiting for its delayed save (the host calls this when it closes)."""
+        self._flush_custom()
 
     # --- Building ---
 
@@ -332,7 +333,7 @@ class OcrSettingsDialog(Adw.PreferencesDialog):
     def _on_manage_clicked(self, *_args) -> None:
         source = self._selected_source()
         if source != "system":
-            LanguageManagerDialog(source, on_changed=self._on_languages_changed).present(self)
+            LanguageManagerDialog(source, on_changed=self._on_languages_changed).present(self._dialog)
 
     def _on_languages_changed(self) -> None:
         self._update_manage_row()
@@ -360,7 +361,7 @@ class OcrSettingsDialog(Adw.PreferencesDialog):
         if self._lacks_osd(psm, source):
             dialog = _osd_dialog(label, source)
             dialog.connect("response", self._on_osd_response, source)
-            dialog.present(self)
+            dialog.present(self._dialog)
 
     def _lacks_osd(self, psm: int, source: str) -> bool:
         """Return whether the orientation data is needed and missing, and no download of it is already running."""

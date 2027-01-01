@@ -14,7 +14,7 @@
       * the Python environment exists and its libraries came from the wheelhouse inside the installer (nothing
         downloaded, no compiler);
       * GTK and libadwaita load from that folder without being told where it is;
-      * OCR Settings finds the Tesseract that came with the installer, with and without a console;
+      * The OCR tab in Preferences finds the Tesseract that came with the installer, with and without a console;
       * the llama.cpp of the installation runs on a processor without AVX-512 (it does not need AVX-512 itself, and
         picks the CPU backend that suits this processor);
       * the application stays up for a few seconds, the way the Start menu entry starts it.
@@ -128,7 +128,7 @@ assert found is not None and found.resolve() == beside.resolve(), (
 if ($LASTEXITCODE -ne 0) { throw "GTK did not load from the installer's folder (exit code $LASTEXITCODE)." }
 Ok 'GTK and libadwaita load from the installer''s folder'
 
-# 4b. What OCR Settings' "Tesseract is installed" row shows. The row asks linguvate.core.ocr.check_engine(), and OCR
+# 4b. What the OCR tab's "Tesseract is installed" row shows. The row asks linguvate.core.ocr.check_engine(), and OCR
 # itself uses the same lookup, so the installed program must find the Tesseract that came with the installer and get
 # its version, both from a console program (python.exe) and from one that has no console, as the Start menu entry
 # runs it (pythonw.exe: where a program started without a window of its own behaves differently).
@@ -194,10 +194,10 @@ if (Test-Path -LiteralPath $bundledTesseract) {
     foreach ($interpreter in 'python.exe', 'pythonw.exe') {
         Assert-FindsBundledTesseract $interpreter (Get-EngineAnswer $interpreter $engineProbe) $bundledTesseract
     }
-    Ok ('OCR Settings finds the Tesseract that came with the installer and gets its version ' +
+    Ok ('The OCR tab finds the Tesseract that came with the installer and gets its version ' +
         '(with and without a console)')
 } else {
-    Write-Host 'NOTE the installer carries no Tesseract; what OCR Settings shows was not checked.' `
+    Write-Host 'NOTE the installer carries no Tesseract; what the OCR tab shows was not checked.' `
         -ForegroundColor Yellow
 }
 

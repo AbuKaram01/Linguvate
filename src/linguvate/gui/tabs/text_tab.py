@@ -225,7 +225,7 @@ class TextTabView(Adw.Bin):
         """Build the import-from-image button.
 
         It floats inside the input box (bottom-left corner) instead of sitting below it as a separate labelled
-        button. The OCR settings are not duplicated here: they open from the main menu and from Preferences.
+        button. The OCR settings are not duplicated here: they are the OCR tab of Preferences.
         """
         self._ocr_button = _corner_button(
             "image-x-generic-symbolic", "Import from image\u2026", self._on_import_image_clicked, left=True,
