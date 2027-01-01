@@ -7,7 +7,8 @@
 `PipelineWorker` background thread, with a log (which has its own progress line) and a Stop button. The form opens
 with only the two ways to choose what to work on, a file or a folder; the options come once one is chosen. Before
 starting, it offers to resume what an earlier run of the same job left behind and asks before overwriting existing
-output files.
+output files. A switch on the form turns the computer off once a job has finished, after a countdown the user can
+cancel.
 """
 
 from __future__ import annotations
@@ -19,10 +20,10 @@ import gi
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Adw, Gdk, Gio, GObject, Gtk
+from gi.repository import Adw, Gdk, Gio, GLib, GObject, Gtk
 
 from ...config import AppConfig
-from ...core import engines
+from ...core import engines, power
 from ...core.checkpoint import JobStore, ResumeReport
 from ...core.languages import Language, available_language_names, resolve_language, speech_language_names
 from ...core.models import SUBTITLE_EXTENSIONS, OutputFormat
@@ -53,6 +54,8 @@ _ACTIONS = "video-input"
 _SAME_FOLDER = "Same folder as each input file"
 # The row of the Mode list that translates; the first one only transcribes.
 _TRANSLATE_MODE = 1
+# How long the computer waits, after a job that asked for it, before it turns off. The user can cancel meanwhile.
+_SHUTDOWN_COUNTDOWN_SECONDS = 60
 
 
 def file_filters() -> Gio.ListStore:
@@ -217,6 +220,10 @@ class VideoTabView(Adw.Bin):
         self._live_line_mark: Gtk.TextMark | None = None
         # How many files the job being started covers, for the notification when it ends.
         self._job_files = 0
+        # The countdown before the computer is turned off: its dialog, its timer and the seconds that are left.
+        self._shutdown_dialog: Adw.AlertDialog | None = None
+        self._shutdown_timer = 0
+        self._shutdown_seconds = 0
 
         self.set_child(self._build_content())
 
@@ -234,6 +241,7 @@ class VideoTabView(Adw.Bin):
         page.append(clamp)
         box.append(self._build_input_group())
         box.append(self._build_options_group())
+        box.append(self._build_power_group())
         box.append(self._build_run_button())
         self._log_frame = self._build_log()
         page.append(self._log_frame)
@@ -289,6 +297,8 @@ class VideoTabView(Adw.Bin):
         self._start_box.set_visible(not chosen)
         for widget in (self._file_group, self._options_group, self._run_button, self._log_frame):
             widget.set_visible(chosen)
+        # Left out on a system that this application cannot turn off.
+        self._power_group.set_visible(chosen and power.can_shut_down())
 
     def _build_options_group(self) -> Adw.PreferencesGroup:
         self._options_group = Adw.PreferencesGroup(title="Options")
@@ -334,6 +344,22 @@ class VideoTabView(Adw.Bin):
         self._output_dir_row.add_suffix(self._output_dir_clear_button)
         self._output_dir_row.add_suffix(self._output_dir_button)
         return self._output_dir_row
+
+    def _build_power_group(self) -> Adw.PreferencesGroup:
+        """The switch that turns the computer off when the job ends, on the form where it cannot be missed.
+
+        It is for the long job left running overnight. It is not part of what the form remembers and it switches
+        itself off when the job ends, so that no later job turns the computer off by surprise. It stays usable while
+        a job runs: the decision to leave can come after Start.
+        """
+        self._shutdown_row = Adw.SwitchRow(
+            title="Shut down the computer when finished",
+            subtitle="Turns the computer off after the whole job ends, with a countdown you can cancel. "
+                     "Applies to this job only.",
+        )
+        self._power_group = Adw.PreferencesGroup(title="When Finished")
+        self._power_group.add(self._shutdown_row)
+        return self._power_group
 
     def _build_run_button(self) -> Gtk.Button:
         self._run_button = Gtk.Button(label="Start")
@@ -680,6 +706,8 @@ class VideoTabView(Adw.Bin):
 
     def _on_cancelled(self, _worker: PipelineWorker) -> None:
         self._set_busy(False)
+        # Someone pressed Stop, so someone is there: the computer stays on.
+        self._shutdown_row.set_active(False)
         self._append_log(
             "Stopped. Your progress is saved \u2014 press Start again to continue where you left off. "
             "Finished files are kept; the file in progress is only written once it\u2019s complete."
@@ -688,15 +716,84 @@ class VideoTabView(Adw.Bin):
 
     def _on_finished(self, _worker: PipelineWorker, success: bool, message: str) -> None:
         self._set_busy(False)
+        shut_down = self._shutdown_row.get_active()
+        self._shutdown_row.set_active(False)
         if success:
             self.emit("toast-requested", "Done! Check the log below for details on each file.")
             self.emit("job-finished", *video_done_notice(
                 self._selected_path, self._batch, self._job_files,
             ))
+            if shut_down:
+                self._offer_shutdown()
         else:
+            # A job that failed leaves the computer on: whoever comes back needs to read what went wrong.
             self._append_log(f"Error: {message}")
             self.emit("toast-requested", "Something went wrong — check the log for details.")
             self.emit("job-finished", "Job failed", short_error(message))
+
+    # --- Turning the computer off ---
+
+    def _offer_shutdown(self) -> None:
+        """Count down before turning the computer off, in a dialog where the user can cancel or not wait."""
+        self._shutdown_seconds = _SHUTDOWN_COUNTDOWN_SECONDS
+        dialog = Adw.AlertDialog(heading="Shutting down", body=self._countdown_text())
+        dialog.add_response("cancel", "Cancel")
+        dialog.add_response("now", "Shut Down Now")
+        dialog.set_response_appearance("now", Adw.ResponseAppearance.DESTRUCTIVE)
+        dialog.set_default_response("cancel")
+        dialog.set_close_response("cancel")
+        dialog.connect("response", self._on_shutdown_response)
+        dialog.connect("closed", self._on_shutdown_dialog_closed)
+        self._shutdown_dialog = dialog
+        self._shutdown_timer = GLib.timeout_add_seconds(1, self._on_shutdown_tick)
+        dialog.present(self.get_root())
+
+    def _countdown_text(self) -> str:
+        seconds = self._shutdown_seconds
+        return f"The job is finished. The computer will shut down in {seconds} second{'' if seconds == 1 else 's'}."
+
+    def _on_shutdown_tick(self) -> bool:
+        """Count one second; when none is left, turn the computer off."""
+        dialog = self._shutdown_dialog
+        if dialog is None or self.get_root() is None:
+            # The dialog was answered, or the window is gone with it: nothing is left to count for.
+            self._shutdown_timer = 0
+            return GLib.SOURCE_REMOVE
+        self._shutdown_seconds -= 1
+        if self._shutdown_seconds > 0:
+            dialog.set_body(self._countdown_text())
+            return GLib.SOURCE_CONTINUE
+        self._shutdown_timer = 0
+        self._shutdown_dialog = None
+        dialog.force_close()
+        self._shut_down_now()
+        return GLib.SOURCE_REMOVE
+
+    def _on_shutdown_response(self, dialog: Adw.AlertDialog, response: str) -> None:
+        if dialog is not self._shutdown_dialog:
+            return
+        self._end_countdown()
+        if response == "now":
+            self._shut_down_now()
+        else:
+            self.emit("toast-requested", "Shutdown cancelled.")
+
+    def _on_shutdown_dialog_closed(self, dialog: Adw.AlertDialog) -> None:
+        """Forget a countdown whose dialog went away without an answer (the window it was on was closed)."""
+        if dialog is self._shutdown_dialog:
+            self._end_countdown()
+
+    def _end_countdown(self) -> None:
+        if self._shutdown_timer:
+            GLib.source_remove(self._shutdown_timer)
+            self._shutdown_timer = 0
+        self._shutdown_dialog = None
+
+    def _shut_down_now(self) -> None:
+        try:
+            power.shut_down()
+        except power.ShutdownFailed as problem:
+            self.emit("toast-requested", f"Could not turn the computer off: {problem}")
 
     # --- Small helpers ---
 

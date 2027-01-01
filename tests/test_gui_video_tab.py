@@ -103,7 +103,7 @@ def make_files(folder, *names):
 
 def test_the_form_opens_with_these_rows_and_buttons(tab):
     groups = [w for w in walk(tab) if isinstance(w, Adw.PreferencesGroup)]
-    assert [g.get_title() for g in groups] == ["Input", "Options"]
+    assert [g.get_title() for g in groups] == ["Input", "Options", "When Finished"]
     assert tab._clear_button.get_label() == "Clear"
     assert tab._mode_row.get_title() == "Mode" and tab._mode_row.get_selected() == 0
     assert [tab._mode_row.get_model().get_string(i) for i in range(2)] == [
@@ -128,7 +128,7 @@ def test_the_tab_opens_with_one_blue_button_in_the_middle_and_nothing_else(tab):
     assert button.get_halign() == Gtk.Align.CENTER and tab._start_box.get_valign() == Gtk.Align.CENTER
     assert tab._start_box.get_visible()
     assert [w.get_label() for w in walk(tab._start_box) if isinstance(w, Gtk.Label) and w.get_label() == HINT] == [HINT]
-    for hidden in (tab._file_group, tab._options_group, tab._run_button, tab._log_frame):
+    for hidden in (tab._file_group, tab._options_group, tab._power_group, tab._run_button, tab._log_frame):
         assert not hidden.get_visible()
 
 
@@ -201,7 +201,7 @@ def test_choosing_a_file_shows_what_was_chosen_the_options_and_the_log(tab, vide
     heard = []
     tab.connect("state-changed", lambda _tab: heard.append("changed"))
     tab._show_file(str(video))
-    for shown in (tab._file_group, tab._options_group, tab._run_button, tab._log_frame):
+    for shown in (tab._file_group, tab._options_group, tab._power_group, tab._run_button, tab._log_frame):
         assert shown.get_visible()
     assert not tab._start_box.get_visible()                  # the one button gives way to what it chose
     assert (tab._input_row.get_title(), tab._input_row.get_subtitle()) == (video.name, str(video))
@@ -212,7 +212,7 @@ def test_choosing_a_folder_shows_what_was_chosen_the_options_and_the_log(tab, tm
     course = tmp_path / "course"
     make_files(course, "one.mp4", "two.srt", "notes.txt")
     tab._show_folder(str(course))
-    for shown in (tab._file_group, tab._options_group, tab._run_button, tab._log_frame):
+    for shown in (tab._file_group, tab._options_group, tab._power_group, tab._run_button, tab._log_frame):
         assert shown.get_visible()
     assert tab._input_row.get_title() == "course"
     assert tab._input_row.get_subtitle() == f"{course}  ·  2 file(s) found"
@@ -240,7 +240,7 @@ def test_clear_takes_the_tab_back_to_the_start_and_empties_the_log(tab, video):
     tab._clear_button.emit("clicked")
     assert tab._selected_path is None and not tab._batch
     assert tab._start_box.get_visible()
-    for hidden in (tab._file_group, tab._options_group, tab._run_button, tab._log_frame):
+    for hidden in (tab._file_group, tab._options_group, tab._power_group, tab._run_button, tab._log_frame):
         assert not hidden.get_visible()
     assert log_text(tab) == "" and heard == ["changed"]       # the saved state says nothing is chosen now
 
@@ -945,3 +945,166 @@ def test_a_subtitle_file_is_translated_without_the_whisper_library(tab, toasts, 
     tab._target_picker.set_selected(["Spanish"])
     run_job(tab)
     assert len(pipelines.made) == 1
+
+
+# --- Turning the computer off when the job is over ---
+
+@pytest.fixture
+def powered(monkeypatch):
+    """Stands in for turning the computer off: remembers how often it was asked, and fails when the test says so."""
+    off = SimpleNamespace(calls=0, error=None)
+
+    def shut_down():
+        off.calls += 1
+        if off.error is not None:
+            raise off.error
+
+    monkeypatch.setattr(video_tab.power, "shut_down", shut_down)
+    return off
+
+
+def start_job_that_shuts_down(tab, video, tmp_path):
+    ready_models(tmp_path)
+    tab._show_file(str(video))
+    tab._shutdown_row.set_active(True)
+    run_job(tab)
+
+
+def test_the_switch_is_on_the_form_where_the_job_is_set_up_and_starts_off(tab, video):
+    assert isinstance(tab._shutdown_row, Adw.SwitchRow) and not tab._shutdown_row.get_active()
+    assert tab._shutdown_row.get_title() == "Shut down the computer when finished"
+    assert tab._shutdown_row in list(walk(tab._power_group)) and tab._power_group in list(walk(tab))
+    tab._show_file(str(video))
+    assert tab._power_group.get_visible()
+
+
+def test_the_switch_is_left_out_on_a_system_that_cannot_be_turned_off(tab, video, monkeypatch):
+    monkeypatch.setattr(video_tab.power, "can_shut_down", lambda: False)
+    tab._show_file(str(video))
+    assert not tab._power_group.get_visible() and tab._options_group.get_visible()
+
+
+def test_the_switch_stays_usable_while_a_job_runs_because_the_decision_to_leave_can_come_later(
+    tab, video, tmp_path, gate,
+):
+    busy_tab(tab, video, tmp_path, gate)
+    assert not tab._options_group.get_sensitive() and tab._shutdown_row.get_sensitive()
+    assert tab._power_group.get_sensitive()
+
+
+def test_the_switch_is_not_part_of_what_is_remembered_between_sessions(tab, video):
+    tab._shutdown_row.set_active(True)
+    assert not hasattr(tab.capture_state(), "shutdown")
+
+
+def test_a_finished_job_counts_down_before_turning_the_computer_off(tab, video, tmp_path, pipelines, shown, powered):
+    start_job_that_shuts_down(tab, video, tmp_path)
+    dialog, = shown
+    assert dialog.get_heading() == "Shutting down"
+    assert dialog.get_body() == "The job is finished. The computer will shut down in 60 seconds."
+    assert dialog.get_default_response() == "cancel" and dialog.get_close_response() == "cancel"
+    assert powered.calls == 0
+
+
+def test_the_countdown_is_shown_second_by_second_and_the_computer_goes_off_at_the_end(
+    tab, video, tmp_path, pipelines, shown, powered,
+):
+    start_job_that_shuts_down(tab, video, tmp_path)
+    dialog, = shown
+    for _second in range(58):
+        assert tab._on_shutdown_tick() is GLib.SOURCE_CONTINUE
+    assert dialog.get_body() == "The job is finished. The computer will shut down in 2 seconds."
+    assert tab._on_shutdown_tick() is GLib.SOURCE_CONTINUE
+    assert dialog.get_body() == "The job is finished. The computer will shut down in 1 second."
+    assert powered.calls == 0
+    assert tab._on_shutdown_tick() is GLib.SOURCE_REMOVE
+    assert powered.calls == 1 and tab._shutdown_dialog is None
+
+
+def test_cancelling_the_countdown_keeps_the_computer_on_and_says_so(
+    tab, video, tmp_path, pipelines, shown, powered, toasts,
+):
+    start_job_that_shuts_down(tab, video, tmp_path)
+    answer(shown[0], "cancel")
+    assert powered.calls == 0 and toasts[-1] == "Shutdown cancelled."
+    assert tab._shutdown_dialog is None and tab._shutdown_timer == 0
+    assert tab._on_shutdown_tick() is GLib.SOURCE_REMOVE and powered.calls == 0
+
+
+def test_shut_down_now_does_not_wait_for_the_countdown(tab, video, tmp_path, pipelines, shown, powered):
+    start_job_that_shuts_down(tab, video, tmp_path)
+    answer(shown[0], "now")
+    assert powered.calls == 1 and tab._shutdown_timer == 0
+
+
+def test_the_computer_is_asked_to_turn_off_once_however_the_countdown_ends(
+    tab, video, tmp_path, pipelines, shown, powered,
+):
+    start_job_that_shuts_down(tab, video, tmp_path)
+    dialog, = shown
+    answer(dialog, "now")
+    answer(dialog, "now")
+    assert powered.calls == 1
+
+
+def test_a_shutdown_the_system_refuses_is_reported(tab, video, tmp_path, pipelines, shown, powered, toasts):
+    powered.error = video_tab.power.ShutdownFailed("Access denied")
+    start_job_that_shuts_down(tab, video, tmp_path)
+    answer(shown[0], "now")
+    assert toasts[-1] == "Could not turn the computer off: Access denied"
+
+
+def test_nothing_happens_when_the_switch_is_off(tab, video, tmp_path, pipelines, shown, powered):
+    ready_models(tmp_path)
+    tab._show_file(str(video))
+    run_job(tab)
+    assert shown == [] and powered.calls == 0
+
+
+def test_the_switch_turns_itself_off_when_the_job_ends_so_that_no_later_job_inherits_it(
+    tab, video, tmp_path, pipelines, shown, powered,
+):
+    start_job_that_shuts_down(tab, video, tmp_path)
+    assert not tab._shutdown_row.get_active()
+    answer(shown[0], "cancel")
+    run_job(tab)
+    assert len(shown) == 1 and powered.calls == 0
+
+
+def test_a_job_that_fails_leaves_the_computer_on_so_the_log_can_be_read(
+    tab, video, tmp_path, pipelines, shown, powered,
+):
+    def fail(_pipeline):
+        raise ValueError("no speech detected")
+
+    pipelines.run = fail
+    start_job_that_shuts_down(tab, video, tmp_path)
+    assert shown == [] and powered.calls == 0 and not tab._shutdown_row.get_active()
+
+
+def test_stopping_a_job_leaves_the_computer_on(tab, video, tmp_path, gate, shown, powered):
+    ready_models(tmp_path)
+    tab._show_file(str(video))
+    tab._shutdown_row.set_active(True)
+    tab._run_button.emit("clicked")
+    assert pump(3.0, until=lambda: gate.started.is_set())
+    tab._run_button.emit("clicked")
+    assert pump(3.0, until=lambda: not tab.is_busy)
+    pump(0.1)
+    assert shown == [] and powered.calls == 0 and not tab._shutdown_row.get_active()
+
+
+def test_the_switch_can_be_turned_on_after_the_job_has_started(tab, video, tmp_path, gate, shown, powered):
+    busy_tab(tab, video, tmp_path, gate)
+    tab._shutdown_row.set_active(True)
+    gate.release.set()
+    assert pump(3.0, until=lambda: not tab.is_busy)
+    pump(0.1)
+    assert len(shown) == 1 and shown[0].get_heading() == "Shutting down"
+
+
+def test_the_countdown_ends_quietly_when_its_window_is_gone(tab, video, tmp_path, pipelines, shown, powered):
+    start_job_that_shuts_down(tab, video, tmp_path)
+    tab._shutdown_dialog.emit("closed")
+    assert tab._shutdown_dialog is None and tab._shutdown_timer == 0
+    assert tab._on_shutdown_tick() is GLib.SOURCE_REMOVE and powered.calls == 0

@@ -48,6 +48,7 @@ src/linguvate/
 | `history.py`, `ui_state.py` | SQLite translation history, remembered UI state |
 | `languages.py` | The 67 supported languages |
 | `paths.py`, `hardware.py`, `cancel.py`, `engines.py` | Locations, device choice, cancellation, optional-library checks |
+| `power.py` | Turns the computer off when a job ends |
 
 ## Video pipeline
 

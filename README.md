@@ -127,7 +127,8 @@ linguvate-gui
 1. **Download models:** the welcome guide on first launch, or
    *Preferences*.
 2. **Video tab:** press **Choose File…** or **Choose Folder…**, set the
-   options, then **Start**.
+   options, then **Start**. For a long job, turn on **Shut down the
+   computer when finished**.
 3. **Text tab:** paste text or import an image, choose languages,
    translate.
 
@@ -137,6 +138,7 @@ linguvate-gui
 | Target languages | One or several; none means transcribe only |
 | Output format | `.srt` or `.vtt` |
 | Output folder | Next to each input, or one folder mirroring the input tree |
+| Shut down when finished | Turns the computer off after the job ends, with a 60-second countdown to cancel. Applies to that job only |
 | Processing device | `auto` (GPU only if CUDA is found), `cpu`, `gpu` |
 
 **Start over** discards the saved progress of a job and runs it from scratch.
