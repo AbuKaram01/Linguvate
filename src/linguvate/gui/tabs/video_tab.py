@@ -14,6 +14,7 @@ cancel.
 from __future__ import annotations
 
 import os
+import time
 from dataclasses import dataclass
 
 import gi
@@ -29,6 +30,7 @@ from ...core.languages import Language, available_language_names, resolve_langua
 from ...core.models import OUTPUT_EXTENSION, SUBTITLE_EXTENSIONS
 from ...core.pipelines import LIVE_LINE_PREFIX, BatchPipeline, OutputNames, batch_output_path
 from ...core.ui_state import VideoState
+from ...core.video_history import VideoJobEntry, VideoJobRecord
 from ..formatting import resume_summary, short_error, video_done_notice
 from ..language_picker import LanguagePickerButton
 from ..multi_language_picker import MultiLanguagePickerButton
@@ -194,12 +196,15 @@ class VideoTabView(Adw.Bin):
     Signals:
         toast-requested (str): A short message for the window to show as a toast.
         job-finished (str, str): A job ended, for a notification from outside the app: (title, body).
+        job-done (VideoJobRecord): A job ended well, with what it covered. The window decides whether to keep it in
+            the video history.
         state-changed: Something the window remembers between sessions changed (see `capture_state`).
     """
 
     __gsignals__ = {
         "toast-requested": (GObject.SignalFlags.RUN_FIRST, None, (str,)),
         "job-finished": (GObject.SignalFlags.RUN_FIRST, None, (str, str)),
+        "job-done": (GObject.SignalFlags.RUN_FIRST, None, (GObject.TYPE_PYOBJECT,)),
         "state-changed": (GObject.SignalFlags.RUN_FIRST, None, ()),
     }
 
@@ -218,6 +223,9 @@ class VideoTabView(Adw.Bin):
         self._live_line_mark: Gtk.TextMark | None = None
         # How many files the job being started covers, for the notification when it ends.
         self._job_files = 0
+        # The job that was started last and when it began, for the history entry when it ends.
+        self._plan: _JobPlan | None = None
+        self._job_started = 0.0
         # The countdown before the computer is turned off: its dialog, its timer and the seconds that are left.
         self._shutdown_dialog: Adw.AlertDialog | None = None
         self._shutdown_timer = 0
@@ -534,6 +542,7 @@ class VideoTabView(Adw.Bin):
             self.emit("toast-requested", str(problem))
             return
         self._job_files = len(plan.input_paths)
+        self._plan = plan
         factory = plan.pipeline_factory(config)
         expected_outputs = plan.expected_outputs()
 
@@ -669,6 +678,7 @@ class VideoTabView(Adw.Bin):
         self._end_live_line()
         self._log_buffer.set_text("")
         self._set_busy(True)
+        self._job_started = time.monotonic()
 
         self._worker = PipelineWorker(factory)
         self._worker.connect("log", lambda _w, msg: self._append_log(msg))
@@ -716,6 +726,7 @@ class VideoTabView(Adw.Bin):
             self.emit("job-finished", *video_done_notice(
                 self._selected_path, self._batch, self._job_files,
             ))
+            self._report_job_done()
             if shut_down:
                 self._offer_shutdown()
         else:
@@ -723,6 +734,49 @@ class VideoTabView(Adw.Bin):
             self._append_log(f"Error: {message}")
             self.emit("toast-requested", "Something went wrong — check the log for details.")
             self.emit("job-finished", "Job failed", short_error(message))
+
+    def _report_job_done(self) -> None:
+        """Tell the window what the job that just ended well covered, for the video history."""
+        if self._plan is None or not self._selected_path:
+            return
+        translating = bool(self._plan.target_langs)
+        self.emit("job-done", VideoJobRecord(
+            input_path=self._selected_path,
+            is_folder=self._batch,
+            files=self._job_files,
+            mode="translate" if translating else "transcribe",
+            source_language=self._source_picker.get_selected(),
+            target_languages=tuple(self._target_picker.get_selected()) if translating else (),
+            output_dir=self._output_dir_path or "",
+            seconds=time.monotonic() - self._job_started,
+        ))
+
+    # --- Running an earlier job again ---
+
+    def use_again(self, entry: VideoJobEntry) -> bool:
+        """Put a job from the history back into the form, so that Start runs it again.
+
+        Returns:
+            False when nothing was changed: a job is running, or what the job covered is gone.
+        """
+        if self.is_busy:
+            self.emit("toast-requested", "Wait for the current video job to finish first.")
+            return False
+        path = entry.input_path
+        if not (os.path.isdir(path) if entry.is_folder else os.path.isfile(path)):
+            name = os.path.basename(os.path.normpath(path)) or path
+            self.emit("toast-requested", f"“{name}” is not there any more.")
+            return False
+        self._mode_row.set_selected(_TRANSLATE_MODE if entry.mode == "translate" else 0)
+        if entry.source_language in self._source_picker.language_names():
+            self._source_picker.set_selected(entry.source_language)
+        self._target_picker.set_selected(list(entry.target_languages))
+        if entry.output_dir and os.path.isdir(entry.output_dir):
+            self._show_output_dir(entry.output_dir)
+        else:
+            self._on_clear_output_dir(None)
+        (self._show_folder if entry.is_folder else self._show_file)(path)
+        return True
 
     # --- Turning the computer off ---
 

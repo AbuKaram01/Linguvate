@@ -37,7 +37,9 @@ Subtitle input is cleaned before translation:
   `yt-dlp`) are kept once.
 
 **Text tab:** Translate pasted text, or extract it from an image (OCR)
-and translate that. Finished translations are kept in a local history.
+and translate that. Finished translations are kept in a local text history.
+Finished video jobs are kept in a separate video history. Both can be
+turned off and cleared in *Preferences*.
 
 67 languages are supported for transcription, translation and OCR.
 

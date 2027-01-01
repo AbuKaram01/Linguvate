@@ -256,8 +256,8 @@ def test_the_main_menu_has_no_download_models_entry_since_preferences_has_it_and
     entries = [(model.get_item_attribute_value(i, "label", None).get_string(),
                 model.get_item_attribute_value(i, "action", None).get_string()) for i in range(model.get_n_items())]
     assert entries == [
-        ("Translation History", "app.history"), ("OCR Settings", "app.ocr-settings"),
-        ("Preferences", "app.preferences"), ("Welcome Guide", "app.welcome"), ("About", "app.about"),
+        ("Text History", "app.history"), ("Video History", "app.video-history"),
+        ("OCR Settings", "app.ocr-settings"), ("Preferences", "app.preferences"), ("Welcome Guide", "app.welcome"), ("About", "app.about"),
         ("Quit", "app.quit"),
     ]
     for _label, action in entries:

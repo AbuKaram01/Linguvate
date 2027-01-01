@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 AbuKaram01
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
-"""The Preferences dialog: model locations and downloads, performance, history, saved progress and OCR.
+"""The Preferences dialog: model locations and downloads, performance, the two histories, saved progress and OCR.
 
 Every change is saved to the config file immediately, so the dialog has no "Apply" step. It opens inside the main window
 (libadwaita's own kind of dialog, as in other GNOME apps), not as a window of its own.
@@ -22,6 +22,7 @@ from ..core.checkpoint import JobStore
 from ..core.history import MIN_LIMIT, HistoryStore
 from ..core.llm_settings import LLM_PARAMS
 from ..core.models import ProcessingDevice
+from ..core.video_history import VideoHistoryStore
 from ..services import DownloadManager
 from .model_downloads import ModelDownloadGroup
 from .ocr_settings_dialog import present_ocr_settings
@@ -91,15 +92,18 @@ class PreferencesDialog(Adw.PreferencesDialog):
 
     Args:
         downloads: The manager behind the model download group. The group is left out when it is None.
-        history: The translation history. The "Saved translations" row is left out when it is None.
+        history: The text translation history. The "Saved translations" row is left out when it is None.
+        video_history: The video history. Its "Saved jobs" row is left out when it is None.
         **kwargs: Properties passed on to ``Adw.PreferencesDialog``.
     """
 
     def __init__(
-        self, downloads: DownloadManager | None = None, history: HistoryStore | None = None, **kwargs,
+        self, downloads: DownloadManager | None = None, history: HistoryStore | None = None,
+        video_history: VideoHistoryStore | None = None, **kwargs,
     ) -> None:
         super().__init__(**kwargs)
         self._history = history
+        self._video_history = video_history
         self._downloads_group: ModelDownloadGroup | None = None
         self._scroll_attempts = 0
         self._showing_saved_paths = False   # True while the path rows are being refreshed from the saved file.
@@ -119,6 +123,7 @@ class PreferencesDialog(Adw.PreferencesDialog):
         self._add_performance_group(page)
         self._add_notifications_group(page)
         self._add_history_group(page)
+        self._add_video_history_group(page)
         self._add_sampling_group(page)
         self._add_saved_progress_group(page)
         self._add_ocr_group(page)
@@ -202,7 +207,7 @@ class PreferencesDialog(Adw.PreferencesDialog):
         group.add(self._notify_row)
 
     def _add_history_group(self, page: Adw.PreferencesPage) -> None:
-        group = Adw.PreferencesGroup(title="History")
+        group = Adw.PreferencesGroup(title="Text History")
         page.add(group)
         self._history_row = _switch_row(
             "Save translation history",
@@ -228,6 +233,24 @@ class PreferencesDialog(Adw.PreferencesDialog):
             self._saved_row = button_row("Saved translations", self._clear_history_button)
             group.add(self._saved_row)
             self._update_saved_row()
+
+    def _add_video_history_group(self, page: Adw.PreferencesPage) -> None:
+        group = Adw.PreferencesGroup(title="Video History")
+        page.add(group)
+        self._video_history_row = _switch_row(
+            "Save video history",
+            "Keep a list of the videos and folders you finished in the Video tab on this computer. "
+            "Nothing is ever sent anywhere.",
+            self._config.video_history_enabled,
+            lambda row, _param: update_saved_config(video_history_enabled=row.get_active()),
+        )
+        group.add(self._video_history_row)
+
+        if self._video_history is not None:
+            self._clear_video_history_button = flat_button("Clear…", self._on_clear_video_history_clicked)
+            self._saved_jobs_row = button_row("Saved jobs", self._clear_video_history_button)
+            group.add(self._saved_jobs_row)
+            self._update_saved_jobs_row()
 
     def _add_sampling_group(self, page: Adw.PreferencesPage) -> None:
         group = Adw.PreferencesGroup(
@@ -392,6 +415,33 @@ class PreferencesDialog(Adw.PreferencesDialog):
         self._history.clear()
         self._update_saved_row()
         self.add_toast(make_toast(title="History cleared"))
+
+    # --- Video history ---
+
+    def refresh_video_history(self) -> None:
+        """Show the saved-jobs count that is true now (a job can finish while this is open)."""
+        if self._video_history is not None:
+            self._update_saved_jobs_row()
+
+    def _update_saved_jobs_row(self) -> None:
+        count = self._video_history.count()
+        self._saved_jobs_row.set_subtitle(f"{count} saved on this computer" if count else "Nothing saved yet")
+        self._clear_video_history_button.set_sensitive(count > 0)
+
+    def _on_clear_video_history_clicked(self, _button: Gtk.Button) -> None:
+        count = self._video_history.count()
+        noun = "job" if count == 1 else "jobs"
+        confirm(
+            self, heading="Clear the whole video history?",
+            body=f"All {count} saved {noun} will be deleted. This can’t be undone. "
+                 "Your subtitle files are not touched.",
+            confirm_label="Clear History", on_confirm=self._clear_video_history,
+        )
+
+    def _clear_video_history(self) -> None:
+        self._video_history.clear()
+        self._update_saved_jobs_row()
+        self.add_toast(make_toast(title="Video history cleared"))
 
     # --- Saved progress ---
 

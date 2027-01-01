@@ -10,6 +10,7 @@ being killed silently when it is closed.
 from __future__ import annotations
 
 import time
+from dataclasses import asdict
 
 import gi
 
@@ -22,12 +23,14 @@ from ..config import AppConfig, is_model_problem
 from ..core.downloads import NotEnoughSpaceError
 from ..core.history import HistoryEntry
 from ..core.ui_state import StateStore, UiState, WindowState
+from ..core.video_history import VideoJobEntry, VideoJobRecord
 from ..services import DownloadEvent, DownloadEventKind
 from .formatting import size_label
 from .history_dialog import HistoryDialog
 from .model_downloads import model_name
 from .tabs.text_tab import TextTabView
 from .tabs.video_tab import VideoTabView
+from .video_history_dialog import VideoHistoryDialog
 from .widgets import make_toast
 
 
@@ -36,7 +39,8 @@ _STATE_SAVE_DELAY_MS = 800
 
 # The entries of the header-bar menu as (label, application action). The application defines the actions.
 _MENU_ITEMS = [
-    ("Translation History", "app.history"),
+    ("Text History", "app.history"),
+    ("Video History", "app.video-history"),
     ("OCR Settings", "app.ocr-settings"),
     ("Preferences", "app.preferences"),
     ("Welcome Guide", "app.welcome"),
@@ -64,6 +68,7 @@ class MainWindow(Adw.ApplicationWindow):
         self._destroyed = False
         self._state_save_source = 0
         self._history_dialog: HistoryDialog | None = None
+        self._video_history_dialog: VideoHistoryDialog | None = None
         app = self.get_application()
         self._state_store: StateStore | None = getattr(app, "state_store", None)
         saved = self._state_store.load() if self._state_store is not None else UiState()
@@ -107,6 +112,7 @@ class MainWindow(Adw.ApplicationWindow):
         self._video_tab = VideoTabView()
         self._video_tab.connect("toast-requested", self._on_toast_requested)
         self._video_tab.connect("job-finished", self._on_job_finished, "video-finished")
+        self._video_tab.connect("job-done", self._on_video_job_done)
         self._video_tab.connect("state-changed", self._on_state_changed)
         self._view_stack.add_titled_with_icon(self._video_tab, "video", "Video", "video-x-generic-symbolic")
 
@@ -263,6 +269,43 @@ class MainWindow(Adw.ApplicationWindow):
         preferences = getattr(self.get_application(), "preferences_dialog", None)
         if preferences is not None:
             preferences.refresh_history()
+
+    # --- Video history ---
+
+    def show_video_history(self) -> None:
+        """Open the video history (nothing happens if it is already open)."""
+        history = getattr(self.get_application(), "video_history", None)
+        if history is None:
+            return
+        if self._video_history_dialog is None:
+            dialog = VideoHistoryDialog(history, self._use_video_job)
+            dialog.connect("closed", lambda _dialog: setattr(self, "_video_history_dialog", None))
+            self._video_history_dialog = dialog
+            dialog.present(self)
+
+    def _use_video_job(self, entry: VideoJobEntry) -> bool:
+        """Handle "Use Again" in the video history: put the job back into the Video tab and show that tab.
+
+        Returns:
+            False when the Video tab was not changed (it is busy, or what the job covered is gone).
+        """
+        if not self._video_tab.use_again(entry):
+            return False
+        self._view_stack.set_visible_child_name("video")
+        return True
+
+    def _on_video_job_done(self, _tab, record: VideoJobRecord) -> None:
+        """Store a finished video job in the video history, unless the user turned that history off."""
+        history = getattr(self.get_application(), "video_history", None)
+        if history is None or not AppConfig.load().video_history_enabled:
+            return
+        if history.add(**asdict(record)) is None:
+            return
+        if self._video_history_dialog is not None:
+            self._video_history_dialog.refresh()
+        preferences = getattr(self.get_application(), "preferences_dialog", None)
+        if preferences is not None:
+            preferences.refresh_video_history()
 
     def notify_finished(self, notification_id: str, title: str, body: str) -> None:
         """Tell the user, with a desktop notification, that a job ended while the app is not in front.

@@ -51,8 +51,8 @@ scripts (`scripts/`, `packaging/`) and the CI workflow.
   length, and falls back to the original text on a hit.
 * **No shell strings.** External programs are started with argument
   lists, never through a shell command line.
-* **Private user data.** On Linux, the translation history and saved
-  interface state are created readable by the owner only. Writes are
+* **Private user data.** On Linux, the text history, the video history and
+  saved interface state are created readable by the owner only. Writes are
   atomic, and damaged files are set aside instead of overwritten.
 * **Per-user Windows install.** No administrator rights. The Tesseract
   download is pinned to a SHA-256; the GTK runtime is checked against the

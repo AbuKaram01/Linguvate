@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 AbuKaram01
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
-"""The translation history: everything translated in the Text tab, newest first.
+"""The text history: everything translated in the Text tab, newest first.
 
 Each entry is a row that opens to show the original and the translation in full, with the buttons to copy
 either one, to put the pair back into the Text tab ("Use again") and to delete it. A deletion can be
@@ -54,7 +54,7 @@ class HistoryDialog(Adw.Dialog):
     """
 
     def __init__(self, history: HistoryStore, on_use: Callable[[HistoryEntry], bool]) -> None:
-        super().__init__(title="Translation History", content_width=600, content_height=720)
+        super().__init__(title="Text History", content_width=600, content_height=720)
         self._history = history
         self._on_use = on_use
         self._query = ""
@@ -77,7 +77,7 @@ class HistoryDialog(Adw.Dialog):
     # --- Building ---
 
     def _build_header(self) -> Adw.HeaderBar:
-        self._title = Adw.WindowTitle(title="Translation History", subtitle="")
+        self._title = Adw.WindowTitle(title="Text History", subtitle="")
         self._clear_button = Gtk.Button(
             icon_name="user-trash-symbolic", tooltip_text="Clear History…", css_classes=["flat"],
         )

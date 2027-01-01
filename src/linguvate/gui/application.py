@@ -27,6 +27,7 @@ except (ImportError, ValueError) as error:
 from ..config import AppConfig
 from ..core.history import HistoryStore
 from ..core.ui_state import StateStore
+from ..core.video_history import VideoHistoryStore
 from ..services import DownloadManager, use_model
 from .dispatch import run_on_main_thread
 from .window import MainWindow
@@ -41,7 +42,8 @@ class LinguvateApplication(Adw.Application):
     Attributes:
         downloads: Manager of the model downloads.
         state_store: Storage of the window and tab state remembered between sessions.
-        history: Storage of the translation history.
+        history: Storage of the text translation history.
+        video_history: Storage of the video history (a list of its own, apart from the text one).
         preferences_dialog: The Preferences dialog while it is open, otherwise None.
         welcome_dialog: The welcome guide while it is open, otherwise None.
     """
@@ -53,10 +55,11 @@ class LinguvateApplication(Adw.Application):
         self.downloads = DownloadManager(
             lambda: AppConfig.load().models_folder(), run_on_main_thread, on_installed=use_model,
         )
-        # What the window looked like last time, and the translation history. Both only touch the disk when they
-        # are first read or written, and both live here so every window shares them.
+        # What the window looked like last time, and the two histories. All only touch the disk when they are first
+        # read or written, and all live here so every window shares them.
         self.state_store = StateStore()
         self.history = HistoryStore()
+        self.video_history = VideoHistoryStore()
         # The open Preferences dialog, if any (a dialog on the main window, like the welcome guide, not a window of
         # its own: it stays inside the window and is never taller than it).
         self.preferences_dialog = None
@@ -68,6 +71,7 @@ class LinguvateApplication(Adw.Application):
         self._create_action("download-models", self._on_download_models_action)
         self._create_action("welcome", self._on_welcome_action)
         self._create_action("history", self._on_history_action, ["<primary>h"])
+        self._create_action("video-history", self._on_video_history_action)
         self._create_action("ocr-settings", self._on_ocr_settings_action)
         # What clicking a "job finished" notification runs: bring the window back.
         self._create_action("show-window", lambda *_: self.activate())
@@ -125,8 +129,13 @@ class LinguvateApplication(Adw.Application):
         if window is not None:
             window.show_history()
 
+    def _on_video_history_action(self, *_args) -> None:
+        window = next((w for w in self.get_windows() if isinstance(w, MainWindow)), None)
+        if window is not None:
+            window.show_video_history()
+
     def do_shutdown(self) -> None:
-        """Save the window state and close the history store before the application exits.
+        """Save the window state and close the history stores before the application exits.
 
         Quitting from the menu or the keyboard closes the windows without asking them, so the state is saved here
         as well as when a window is closed.
@@ -135,6 +144,7 @@ class LinguvateApplication(Adw.Application):
             if isinstance(window, MainWindow):
                 window.save_state()
         self.history.close()
+        self.video_history.close()
         Adw.Application.do_shutdown(self)
 
     def _create_action(self, name: str, callback, shortcuts: list[str] | None = None) -> None:
@@ -178,7 +188,9 @@ class LinguvateApplication(Adw.Application):
         from .preferences import PreferencesDialog
 
         if self.preferences_dialog is None:
-            dialog = PreferencesDialog(downloads=self.downloads, history=self.history)
+            dialog = PreferencesDialog(
+                downloads=self.downloads, history=self.history, video_history=self.video_history,
+            )
             # Forgotten when it is closed, so that the next "Preferences" shows a new one: a closed dialog is not
             # shown again.
             dialog.connect("closed", lambda _dialog: setattr(self, "preferences_dialog", None))

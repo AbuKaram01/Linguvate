@@ -14,6 +14,8 @@ from datetime import datetime, tzinfo
 
 from ..core.checkpoint import TRANSCRIPT_UNIT, ResumeReport, UnitStatus
 from ..core.languages import LANGUAGES
+from ..core.models import SUBTITLE_EXTENSIONS
+from ..core.video_history import VideoJobEntry
 
 _MB = 1_000_000
 _GB = 1_000 * _MB
@@ -98,6 +100,30 @@ def preview(text: str, limit: int = 80) -> str:
     """Return ``text`` as a single line for a list, cut with an ellipsis when it is longer than ``limit``."""
     line = " ".join(text.split())
     return line if len(line) <= limit else line[: limit - 1].rstrip() + "\u2026"
+
+
+# --- The video history ---
+
+def video_job_name(entry: VideoJobEntry) -> str:
+    """Return the name of what the job covered: the file or the folder, without the path that leads to it."""
+    return os.path.basename(os.path.normpath(entry.input_path)) or entry.input_path
+
+
+def video_job_kind(entry: VideoJobEntry) -> str:
+    """Return what the job covered, e.g. "Video", "Subtitle file" or "Folder, 12 files"."""
+    if entry.is_folder:
+        return f"Folder, {_plural(entry.files, 'file')}"
+    if os.path.splitext(entry.input_path)[1].lower() in SUBTITLE_EXTENSIONS:
+        return "Subtitle file"
+    return "Video"
+
+
+def video_job_languages(entry: VideoJobEntry) -> str:
+    """Return the languages of the job, e.g. "English → Arabic, French" or "Transcribed (Auto-detect)"."""
+    source = entry.source_language or "Auto-detect"
+    if entry.target_languages:
+        return f"{source} → {', '.join(entry.target_languages)}"
+    return f"Transcribed ({source})"
 
 
 # --- What an earlier run of a job left behind ---

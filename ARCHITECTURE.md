@@ -45,7 +45,10 @@ src/linguvate/
 | `ascii_paths.py` | Keeps non-ASCII paths away from `tesseract.exe` |
 | `tessdata_manager.py` | OCR language-data downloads |
 | `catalog.py`, `downloads.py` | Fixed model catalog, resumable downloader |
-| `history.py`, `ui_state.py` | SQLite translation history, remembered UI state |
+| `history.py` | SQLite history of translated text |
+| `video_history.py` | SQLite history of finished video jobs, a file of its own |
+| `sqlite_store.py` | Shared base of both histories: schema versions, damaged-file handling |
+| `ui_state.py` | Remembered UI state |
 | `languages.py` | The 67 supported languages |
 | `paths.py`, `hardware.py`, `cancel.py`, `engines.py` | Locations, device choice, cancellation, optional-library checks |
 | `power.py` | Turns the computer off when a job ends |
@@ -110,7 +113,8 @@ both.
 |------|--------|---------|
 | `config.json` | config | Preferences |
 | `state.json` | state | Window and tab state |
-| `history.db` | data | Translation history (SQLite) |
+| `history.db` | data | Text translation history (SQLite) |
+| `video_history.db` | data | Video job history (SQLite) |
 | `resume/` | data | Saved job progress |
 | `models/` | data, or a folder you choose | Downloaded models |
 | `tessdata/<tier>/` | data | OCR language data |

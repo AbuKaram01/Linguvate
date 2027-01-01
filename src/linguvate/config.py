@@ -46,6 +46,8 @@ class AppConfig:
     # stops the text in the two boxes from being remembered between sessions.
     history_enabled: bool = True
     history_limit: int = DEFAULT_LIMIT
+    # Keep every video job that ended well (Preferences → Video History). Separate from the text history above.
+    video_history_enabled: bool = True
     cpu_threads: int = 4
     processing_device: str = "auto"  # "auto" | "cpu" | "gpu"
     # --- Saved progress ---

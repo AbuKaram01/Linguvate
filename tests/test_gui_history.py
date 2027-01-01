@@ -231,7 +231,7 @@ def test_the_history_is_in_the_main_menu(env):
                 labels[model.get_item_attribute_value(index, "label", None).get_string()] = (
                     model.get_item_attribute_value(index, "action", None).get_string()
                 )
-    assert labels["Translation History"] == "app.history"
+    assert labels["Text History"] == "app.history" and labels["Video History"] == "app.video-history"
 
 
 def test_closing_it_lets_it_be_opened_again_fresh(env):
