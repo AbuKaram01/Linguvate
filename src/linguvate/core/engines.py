@@ -1,12 +1,12 @@
 # SPDX-FileCopyrightText: 2026 AbuKaram01
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
-"""The libraries of the two models (faster-whisper, which transcribes, and llama-cpp-python, which translates): are
-they installed, and what to tell the user when one is not.
+"""Whether the two model libraries are installed, and what to tell the user when one is not.
 
-They are large, and a library that is built for the programs' Python by somebody else can be missing for a while on
-a distribution whose Python is very new. The program does not need them to start: it needs each one only for the
-jobs that use it, and says so when the user starts one of those jobs without it.
+The libraries are faster-whisper, which transcribes, and llama-cpp-python, which translates. They are large, and a
+library that is built for the programs' Python by somebody else can be missing for a while on a distribution whose
+Python is very new. The program does not need them to start: it needs each one only for the jobs that use it, and
+says so when the user starts one of those jobs without it.
 """
 
 from __future__ import annotations

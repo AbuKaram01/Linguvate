@@ -1,8 +1,9 @@
 # SPDX-FileCopyrightText: 2026 AbuKaram01
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
-"""The in-app downloader of Tesseract language data (core/tessdata_manager.py): what counts as downloaded, and that
-a download either ends with a whole file or leaves nothing behind."""
+"""The in-app downloader of Tesseract language data (core/tessdata_manager.py): what counts as downloaded.
+
+A download must either end with a whole file or leave nothing behind."""
 
 import threading
 import urllib.error

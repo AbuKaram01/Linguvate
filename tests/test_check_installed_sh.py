@@ -1,8 +1,9 @@
 # SPDX-FileCopyrightText: 2026 AbuKaram01
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
-"""The script that CI runs inside a container of each distribution to install a package and check it (and the CI job
-that runs it) must agree with what the packages really install and with what the program needs."""
+"""The check script of CI (and its job) must agree with what the packages install and what the program needs.
+
+The script runs inside a container of each distribution, to install a package and check it."""
 
 import re
 import subprocess

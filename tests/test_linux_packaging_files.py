@@ -1,8 +1,9 @@
 # SPDX-FileCopyrightText: 2026 AbuKaram01
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
-"""Checks on the Linux packaging files: the PKGBUILD, the hook, the desktop entry, and that the
-shell scripts parse and read the version from the package."""
+"""Checks on the Linux packaging files: the PKGBUILD, the hook and the desktop entry.
+
+The shell scripts must also parse and read the version from the package."""
 
 import re
 import subprocess
@@ -93,7 +94,9 @@ def test_the_license_file_and_spdx_headers_are_present():
 
 
 def test_the_deb_and_rpm_payload_carries_the_license_files_pyproject_names():
-    """pip builds the app from /opt/linguvate/src; a license file that pyproject.toml names but the payload lacks
+    """Every license file that pyproject.toml names is in the payload that pip builds from.
+
+    pip builds the app from /opt/linguvate/src; a license file that pyproject.toml names but the payload lacks
     makes setuptools warn three times on every install (and it is due to become an error)."""
     pyproject = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
     names = re.findall(r'"([^"]+)"', re.search(r"license-files\s*=\s*\[(.*?)\]", pyproject, re.DOTALL).group(1))

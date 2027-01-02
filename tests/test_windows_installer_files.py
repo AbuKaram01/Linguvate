@@ -1,8 +1,9 @@
 # SPDX-FileCopyrightText: 2026 AbuKaram01
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
-"""Checks on the files of the Windows installer: the Inno Setup script, the PowerShell scripts, and what the
-installer carries (the portable Tesseract, the GTK runtime)."""
+"""Checks on the files of the Windows installer: the Inno Setup script and the PowerShell scripts.
+
+It also checks what the installer carries (the portable Tesseract, the GTK runtime)."""
 
 import subprocess
 

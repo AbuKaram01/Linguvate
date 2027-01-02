@@ -21,8 +21,10 @@ from linguvate.core.languages import language_for_code
 
 @pytest.fixture(autouse=True)
 def no_windows_program_search(monkeypatch):
-    """Windows' own search for a program called tesseract (the last resort) would find the one on a real Windows
-    machine; the tests below are about the order of the places before it, and its own tests set what it finds."""
+    """Keep Windows' own search for a program called tesseract from finding a real one.
+
+    That search (the last resort) would find the one on a real Windows machine; the tests below are about the
+    order of the places before it, and its own tests set what it finds."""
     monkeypatch.setattr(ocr, "_windows_program_search", lambda name: None)
 
 
@@ -55,9 +57,11 @@ def test_a_program_on_path_wins_over_the_installer_folder(monkeypatch, windows, 
 
 
 def test_windows_own_search_is_the_last_resort_so_the_row_finds_whatever_ocr_would(monkeypatch, windows, tmp_path):
-    """pytesseract runs a plain "tesseract" when it is not told where the program is, and Windows finds it by its
-    own rules (the application's folder, system folders, PATH read its way). Whatever that finds, the "is Tesseract
-    installed" row must find too, or it asks for an installation of a program that is working."""
+    """Whatever Windows finds for a plain "tesseract", the "is Tesseract installed" row must find too.
+
+    pytesseract runs a plain "tesseract" when it is not told where the program is, and Windows finds it by its
+    own rules (the application's folder, system folders, PATH read its way). Otherwise the row asks for an
+    installation of a program that is working."""
     asked = []
     monkeypatch.setattr(
         ocr, "_windows_program_search", lambda name: asked.append(name) or "C:/Strange Place/tesseract.exe"

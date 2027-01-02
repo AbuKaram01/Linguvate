@@ -39,8 +39,9 @@ def run(tmp_path: Path, body: str) -> subprocess.CompletedProcess:
 def get_vcruntime(
     tmp_path: Path, target: Path, source: str, failure: str = "$script:VcRuntimeProblem"
 ) -> subprocess.CompletedProcess:
-    """Get-VcRuntime into *target* from *source* (its -VisualStudioRoot or -From argument); the run ends with an
-    error, saying *failure*, when the function answers no."""
+    """Run Get-VcRuntime into *target* from *source* (its -VisualStudioRoot or -From argument).
+
+    The run ends with an error, saying *failure*, when the function answers no."""
     return run(tmp_path, f"if (-not (Get-VcRuntime -Target '{target}' {source})) {{ throw {failure} }}")
 
 

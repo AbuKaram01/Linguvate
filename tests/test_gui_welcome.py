@@ -135,8 +135,10 @@ def test_the_disclaimer_is_the_first_page_every_time_the_guide_is_opened(env):
 
 
 def test_every_page_is_as_wide_as_the_dialog(env):
-    """A carousel gives a page only its natural width unless it expands: pages once came out half as wide
-    as the dialog, with the next page showing at the side."""
+    """Every page of the guide must fill the width of the dialog.
+
+    A carousel gives a page only its natural width unless it expands: pages once came out half as wide as the
+    dialog, with the next page showing at the side."""
     dialog = open_welcome(env[0])
     pump(0.3)
     assert dialog._carousel.get_width() > 400

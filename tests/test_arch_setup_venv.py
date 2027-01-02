@@ -211,7 +211,9 @@ def test_when_everything_installs_at_once_nothing_is_installed_one_by_one(tmp_pa
 
 @needs_bash
 def test_pip_does_not_check_the_packages_of_the_system_it_does_not_install(tmp_path):
-    """Debian's python3-httpcore 1.0.7 (needs h11<0.15) is visible to the environment, and faster-whisper's
+    """Pip ignores the packages of the system that it does not install.
+
+    Debian's python3-httpcore 1.0.7 (needs h11<0.15) is visible to the environment, and faster-whisper's
     huggingface_hub brings h11 0.16: without this, pip ends the install with a red error about a package that
     Linguvate does not use."""
     done, log, app_dir = run_setup_process(tmp_path, extra_env={"FAKE_PIP_FAILS_AT_ONCE": "1"})

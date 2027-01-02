@@ -1,8 +1,9 @@
 # SPDX-FileCopyrightText: 2026 AbuKaram01
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
-"""While a recording is transcribed the log shows how far it is, as one line that is updated in place: a long video
-must never look as if the program had stopped."""
+"""While a recording is transcribed the log shows how far it is, as one line that is updated in place.
+
+A long video must never look as if the program had stopped."""
 
 from types import SimpleNamespace
 

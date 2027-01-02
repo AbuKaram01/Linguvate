@@ -1,8 +1,9 @@
 # SPDX-FileCopyrightText: 2026 AbuKaram01
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
-"""Python's installer and the wheelhouse that the Windows installer carries (scripts/python-bundle.ps1, run for
-real), and how a Python is asked which version it is."""
+"""Python's installer and the wheelhouse that the Windows installer carries (scripts/python-bundle.ps1).
+
+The script is run for real, and the tests also cover how a Python is asked which version it is."""
 
 import os
 import re
@@ -72,7 +73,9 @@ def make_wheelhouse_folder(
 
 
 def test_no_python_snippet_handed_to_a_program_has_a_double_quote():
-    """Windows PowerShell 5.1 (it runs the install script) drops the double quotes of an argument that it hands to a
+    """No Python snippet handed to a program may contain a double quote.
+
+    Windows PowerShell 5.1 (it runs the install script) drops the double quotes of an argument that it hands to a
     program: `python -c 'print("%d.%d" % ...)'` was a SyntaxError there, so the environment of the same Python was
     thought to be another one and was recreated on every run, and a Python on PATH was never found."""
     scripts = sorted((ROOT / "scripts").glob("*.ps1")) + sorted((ROOT / "packaging").rglob("*.ps1"))
@@ -309,8 +312,9 @@ def make_project(folder: Path) -> Path:
 
 
 def make_pip_index(folder: Path, llama_tag: str) -> Path:
-    """A folder of empty wheels that pip can build the project's wheelhouse from (--no-index); the wheel of
-    llama-cpp-python has the tag *llama_tag*."""
+    """A folder of empty wheels that pip can build the project's wheelhouse from (--no-index).
+
+    The wheel of llama-cpp-python has the tag *llama_tag*."""
     for name in ("faster-whisper", "setuptools", "wheel"):
         make_wheel(folder, name, version="80.0" if name == "setuptools" else "1.0")
     make_wheel(folder, "llama-cpp-python", tag=llama_tag)
@@ -354,8 +358,9 @@ def test_the_wheelhouse_is_built_from_what_the_project_asks_for(tmp_path):
 @needs_pwsh
 @pytest.mark.skipif(sys.version_info < (3, 11), reason="reading pyproject.toml needs tomllib")
 def test_the_wheelhouse_does_not_depend_on_how_the_llama_cpp_wheel_is_tagged(tmp_path):
-    """Whether a wheel suits this Python is for pip to say, not for the wheel's file name (an abi3 wheel has no cp
-    tag of its own)."""
+    """Whether a wheel suits this Python is for pip to say, not for the wheel's file name.
+
+    An abi3 wheel has no cp tag of its own."""
     minor, _ = this_pythons_tag()
     platform = sysconfig.get_platform().replace("-", "_").replace(".", "_")
     index = make_pip_index(tmp_path / "index", f"cp38-abi3-{platform}")

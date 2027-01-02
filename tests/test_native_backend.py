@@ -1,8 +1,10 @@
 # SPDX-FileCopyrightText: 2026 AbuKaram01
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
-"""Loading llama.cpp's family of CPU backends, and the message for a processor that lacks an instruction (an Intel
-Core i7-6820HQ has AVX2 but no AVX-512: a build that needs AVX-512 stopped there with Windows error 0xC000001D)."""
+"""Loading llama.cpp's family of CPU backends, and the message for a processor that lacks an instruction.
+
+An Intel Core i7-6820HQ has AVX2 but no AVX-512: a build that needs AVX-512 stopped there with Windows error
+0xC000001D."""
 
 from __future__ import annotations
 

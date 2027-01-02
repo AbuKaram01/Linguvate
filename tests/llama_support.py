@@ -1,8 +1,9 @@
 # SPDX-FileCopyrightText: 2026 AbuKaram01
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
-"""Stand-ins for the CPU backend libraries of llama.cpp (``ggml-cpu*.dll``), shared by the tests of
-scripts/llama_cpu_check.py and of the wheelhouse that is built with it.
+"""Stand-ins for the CPU backend libraries of llama.cpp (``ggml-cpu*.dll``).
+
+They are shared by the tests of scripts/llama_cpu_check.py and of the wheelhouse that is built with it.
 
 A library here is a real (tiny) 64-bit Windows file: a PE with the export table that the check reads, in which the
 ``ggml_cpu_has_*`` functions return constants, as the compiler makes them in llama.cpp's own libraries.

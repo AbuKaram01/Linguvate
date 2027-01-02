@@ -1,9 +1,11 @@
 # SPDX-FileCopyrightText: 2026 AbuKaram01
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
-"""The Text tab driven through the real interface (see gui_support.py): what is checked before a translation starts,
-what the translation does while it runs and when it ends, the buttons that follow it, and importing text from an
-image. The translation model and Tesseract are replaced by stand-ins that record what they were asked."""
+"""The Text tab driven through the real interface (see gui_support.py).
+
+It covers what is checked before a translation starts, what the translation does while it runs and when it
+ends, the buttons that follow it, and importing text from an image. The translation model and Tesseract are
+replaced by stand-ins that record what they were asked."""
 
 # Fixtures are imported so that pytest finds them by name; used as arguments, they look unused (F401) and
 # redefined (F811) to ruff.

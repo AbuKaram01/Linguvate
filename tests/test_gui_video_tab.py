@@ -1,8 +1,9 @@
 # SPDX-FileCopyrightText: 2026 AbuKaram01
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
-"""The Video tab: what Start checks, asks and launches, and how the form and the run button behave
-(see gui_support.py). The pipeline is a stand-in, since nothing here loads a model."""
+"""The Video tab: what Start checks, asks and launches, and how the form and the run button behave.
+
+See gui_support.py. The pipeline is a stand-in, since nothing here loads a model."""
 
 # Fixtures are imported so that pytest finds them by name; used as arguments, they look unused (F401) and
 # redefined (F811) to ruff.

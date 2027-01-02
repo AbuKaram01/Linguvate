@@ -1,8 +1,9 @@
 # SPDX-FileCopyrightText: 2026 AbuKaram01
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
-"""The translation history store (core/history.py): what it keeps, finds and forgets, and how it copes with
-a damaged or foreign database."""
+"""The translation history store (core/history.py): what it keeps, finds and forgets.
+
+It also covers how the store copes with a damaged or foreign database."""
 
 import os
 import sqlite3

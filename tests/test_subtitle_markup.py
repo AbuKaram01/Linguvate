@@ -1,9 +1,10 @@
 # SPDX-FileCopyrightText: 2026 AbuKaram01
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
-"""What is read from a subtitle file is the words of each cue: the markup inside them is gone (the model is never shown
-a tag), the entities are decoded, a cue of two lines stays one cue of two lines, and the repeated lines of YouTube's
-automatic captions (what yt-dlp downloads) are kept once."""
+"""What is read from a subtitle file is the words of each cue, without the markup inside them.
+
+The model is never shown a tag, the entities are decoded, a cue of two lines stays one cue of two lines, and
+the repeated lines of YouTube's automatic captions (what yt-dlp downloads) are kept once."""
 
 import pytest
 

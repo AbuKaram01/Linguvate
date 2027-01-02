@@ -1,8 +1,9 @@
 # SPDX-FileCopyrightText: 2026 AbuKaram01
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
-"""The window opening the way it was left: its size, the tab, and the choices on each tab, driven through
-the real interface (see gui_support.py)."""
+"""The window opening the way it was left: its size, the tab, and the choices on each tab.
+
+Driven through the real interface (see gui_support.py)."""
 
 # Fixtures are imported so that pytest finds them by name; used as arguments, they look unused (F401) and
 # redefined (F811) to ruff.
@@ -35,9 +36,11 @@ def write_state(app, state: UiState) -> None:
 
 
 def let_the_first_save_pass(app, window) -> None:
-    """A window saves its size and place a moment after it first appears, with a timer the test did not start.
-    A slow computer can reach the test only after that, so a test that looks at when the file is written waits
-    for it, forgets what it wrote, and begins from a window with nothing pending and nothing saved."""
+    """Wait out the save that a window makes by itself a moment after it first appears.
+
+    A window saves its size and place then, with a timer the test did not start. A slow computer can reach the
+    test only after that, so a test that looks at when the file is written waits for it, forgets what it wrote,
+    and begins from a window with nothing pending and nothing saved."""
     assert pump(3.0, until=lambda: window._state_save_source == 0)
     app.state_store.path.unlink(missing_ok=True)
 
@@ -355,8 +358,9 @@ def test_restoring_the_saved_state_does_not_itself_schedule_a_save(env, tmp_path
 
 
 def test_a_window_that_is_taken_apart_with_a_save_pending_writes_nothing(env):
-    """The save is a moment away when the window goes (its widgets are gone by the time it would run):
-    what is left of them must not be written down as the state."""
+    """A save that is still pending when the window goes must not write down what is left of its widgets.
+
+    The save is a moment away when the window goes, and its widgets are gone by the time it would run."""
     app, window = env
     let_the_first_save_pass(app, window)
     window._text_tab._target_picker.set_selected("Italian")

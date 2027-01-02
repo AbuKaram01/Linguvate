@@ -67,8 +67,10 @@ def test_ocr_reaches_pytesseract_only_through_the_helpers_that_know_about_ascii_
 
 
 def test_a_failing_native_command_is_never_the_exit_code_of_a_step_that_otherwise_passed():
-    """Actions ends a pwsh step with the exit code of the last native command: taskkill fails when part of the process
-    tree is already gone, and Tesseract fails on a path it cannot use. Both are results here, not failures."""
+    """Actions ends a pwsh step with the exit code of the last native command.
+
+    taskkill fails when part of the process tree is already gone, and Tesseract fails on a path it cannot use.
+    Both are results here, not failures."""
     ci = (ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
     launch = ci.split("- name: Launch the application")[1].split("- uses: actions/upload-artifact")[0]
     assert "$global:LASTEXITCODE = 0" in launch.split('cmd /c "taskkill')[1].split("\n")[0]

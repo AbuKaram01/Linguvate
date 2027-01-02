@@ -1,8 +1,9 @@
 # SPDX-FileCopyrightText: 2026 AbuKaram01
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
-"""Giving the Video tab a subtitle file: the file dialog shows it, the tab accepts it and says what it will do
-with it (see gui_support.py)."""
+"""Giving the Video tab a subtitle file: the file dialog shows it, and the tab accepts it.
+
+The tab also says what it will do with the file (see gui_support.py)."""
 
 # Fixtures are imported so that pytest finds them by name; used as arguments, they look unused (F401) and
 # redefined (F811) to ruff.

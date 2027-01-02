@@ -1,8 +1,9 @@
 # SPDX-FileCopyrightText: 2026 AbuKaram01
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
-"""The video history store (core/video_history.py): what it keeps, finds and forgets, and that it is apart from the
-translation history."""
+"""The video history store (core/video_history.py): what it keeps, finds and forgets.
+
+It is also kept apart from the translation history."""
 
 import os
 import sqlite3

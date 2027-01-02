@@ -1,8 +1,10 @@
 # SPDX-FileCopyrightText: 2026 AbuKaram01
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
-"""The GTK runtime of the Windows installer: turning a downloaded zip into a runtime folder, checking it against
-its pinned hash, and choosing which runtime the install script uses (PowerShell scripts, run for real)."""
+"""The GTK runtime of the Windows installer: turning a downloaded zip into a runtime folder.
+
+It also covers checking the zip against its pinned hash, and choosing which runtime the install script uses
+(PowerShell scripts, run for real)."""
 
 import subprocess
 import zipfile
@@ -33,8 +35,9 @@ def make_gtk_zip(path: Path, prefix: str = "", skip: tuple[str, ...] = ()) -> Pa
 
 
 def get_portable_gtk(tmp_path: Path, target: Path, zip_path: Path, sha256: str = "") -> subprocess.CompletedProcess:
-    """Get-PortableGtk from *zip_path* into *target* (checked against *sha256* when one is given); the script prints
-    RESULT=<what the function answered>."""
+    """Run Get-PortableGtk from *zip_path* into *target* (checked against *sha256* when one is given).
+
+    The script prints RESULT=<what the function answered>."""
     pin = f" -Sha256 '{sha256}'" if sha256 else ""
     return run_gtk_script(
         tmp_path, f"$ok = Get-PortableGtk -Target '{target}' -ZipPath '{zip_path}'{pin}\nWrite-Output \"RESULT=$ok\""
